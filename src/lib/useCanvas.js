@@ -16,8 +16,7 @@ export function useCanvas(canvasRef, { continuous = true, onFrame, name = '' } =
   let ro = null
   let frames = 0
   let lastT = performance.now()
-  let needDraw = true
-  let lastReport = 0
+  let idleTimer
 
   function resize() {
     const c = canvasRef.value
@@ -33,16 +32,22 @@ export function useCanvas(canvasRef, { continuous = true, onFrame, name = '' } =
     ctx = c.getContext('2d')
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     size.value = { w, h }
-    needDraw = true
+    requestDraw()
   }
 
   function loop(t) {
-    raf = requestAnimationFrame(loop)
+    raf = 0
     if (!ctx) return
-    if (continuous || needDraw) {
-      onFrame && onFrame(ctx, size.value.w, size.value.h, t)
-      needDraw = false
-      frames++
+    onFrame?.(ctx, size.value.w, size.value.h, t)
+    frames++
+    if (continuous) requestDraw()
+    else if (name) {
+      clearTimeout(idleTimer)
+      idleTimer = setTimeout(() => {
+        frames = fps.value = 0
+        lastT = performance.now()
+        store.setLive({ fps: 0, label: name + ' · 静止' })
+      }, 1100)
     }
     if (t - lastT >= 1000) {
       fps.value = Math.round((frames * 1000) / (t - lastT))
@@ -52,16 +57,19 @@ export function useCanvas(canvasRef, { continuous = true, onFrame, name = '' } =
     }
   }
 
-  const requestDraw = () => { needDraw = true }
+  function requestDraw() {
+    if (ctx && !raf) raf = requestAnimationFrame(loop)
+  }
 
   onMounted(() => {
     resize()
     ro = new ResizeObserver(() => resize())
     ro.observe(canvasRef.value)
-    raf = requestAnimationFrame(loop)
   })
 
   onBeforeUnmount(() => {
+    ctx = null
+    clearTimeout(idleTimer)
     cancelAnimationFrame(raf)
     ro && ro.disconnect()
   })

@@ -1,9 +1,9 @@
 {
-  "name": "axy-showcase",
+  "name": "aixingyun-showcase",
   "version": "1.0.0",
-  "description": "axy 个人作品集 · Quasar + Vue 3 案例展示站",
-  "productName": "axy · 作品集",
-  "author": "axy",
+  "description": "爱星云 个人作品集 · Quasar + Vue 3 案例展示站",
+  "productName": "爱星云 · 作品集",
+  "author": "爱星云",
   "type": "module",
   "private": true,
   "scripts": {
@@ -12,15 +12,17 @@
     "preview": "node scripts/preview.mjs",
     "verify": "node qa/verify.mjs",
     "icons": "node scripts/generate-icons.mjs",
-    "postinstall": "quasar prepare --silent"
+    "postinstall": "node scripts/cesium.mjs && quasar prepare --silent"
   },
   "dependencies": {
     "@quasar/extras": "^2.1.0",
+    "cesium": "1.127.0",
     "d3-force": "^3.0.1",
     "d3-hierarchy": "^3.1.2",
     "d3-quadtree": "^3.0.1",
     "d3-selection": "^3.0.0",
     "d3-zoom": "^3.0.0",
+    "geotiff": "2.1.3",
     "pinia": "^4.0.2",
     "quasar": "^2.37.0",
     "vue": "^3.5.48",

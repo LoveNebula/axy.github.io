@@ -33,17 +33,17 @@ await new Promise((r) => setTimeout(r, 1500))
 await shot('02-explorer')
 
 // 逐个切换案例，给每个演示截图并记录 FPS
-const ids = ['hexgrid', 'relation-graph', 'sse-replay', 'agriculture-credit', 'showcase']
+const ids = ['hexgrid', 'relation-graph', 'sse-replay', 'remote-sensing', 'showcase']
 for (const id of ids) {
   await page.evaluate((id) => {
-    const el = [...document.querySelectorAll('.case-row')].find((r) => r.textContent.includes({ hexgrid: '六边形', 'relation-graph': 'RelationGraph', 'sse-replay': 'SSE', 'agriculture-credit': '农业信贷', showcase: '本站' }[id]))
+    const el = [...document.querySelectorAll('.case-row')].find((r) => r.textContent.includes({ hexgrid: '六边形', 'relation-graph': 'RelationGraph', 'sse-replay': 'SSE', 'remote-sensing': '遥感智监', showcase: '本站' }[id]))
     el?.click()
   }, id)
   await new Promise((r) => setTimeout(r, 2500))
   await shot(`03-case-${id}`)
-  if (id === 'agriculture-credit') {
+  if (id === 'remote-sensing') {
     const demo = await page.$('.demo-frame')
-    await demo?.screenshot({ path: `${out}/03-demo-agriculture-full.png` })
+    await demo?.screenshot({ path: `${out}/03-demo-remote-sensing-full.png` })
   }
 }
 const fps = await page.evaluate(() => document.querySelector('.fps')?.textContent)
@@ -76,11 +76,11 @@ await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 })
 await page.goto(base, { waitUntil: 'networkidle0' })
 await new Promise((r) => setTimeout(r, 1500))
 await shot('09-mobile')
-await page.goto(base + '#/case/agriculture-credit', { waitUntil: 'networkidle0' })
+await page.goto(base + '#/case/remote-sensing', { waitUntil: 'networkidle0' })
 await new Promise((r) => setTimeout(r, 1200))
 await page.evaluate(() => document.querySelector('.demo-section')?.scrollIntoView())
 await new Promise((r) => setTimeout(r, 400))
-await shot('10-mobile-agriculture')
+await shot('10-mobile-remote-sensing')
 
 console.log('\n--- console issues ---')
 console.log(logs.length ? [...new Set(logs)].join('\n') : 'none')

@@ -106,6 +106,7 @@
 </template>
 
 <script setup>
+import { param } from '@/lib/lab'
 import { computed, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import DemoFrame from '@/components/DemoFrame.vue'
 import { useCanvas } from '@/lib/useCanvas'
@@ -124,13 +125,14 @@ const recording = shallowRef({ slices: [] })
 const slices = computed(() => recording.value.slices)
 
 // ---- 可调参数 ----
-const sliceMs = ref(200)
-const batch = ref(2)
-const rateA = ref(6)
-const highWater = ref(8)
-const slowC = ref(true)
-const barrier = ref(true)
-const jitter = ref(false)
+const running = param('running', true)
+const sliceMs = param('sliceMs', 200)
+const batch = param('batch', 2)
+const rateA = param('rateA', 6)
+const highWater = param('highWater', 8)
+const slowC = param('slowC', true)
+const barrier = param('barrier', true)
+const jitter = param('jitter', false)
 const lowWater = computed(() => Math.max(1, Math.floor(highWater.value / 2)))
 
 // ---- 流模型 ----
@@ -240,7 +242,7 @@ const { fps } = useCanvas(canvas, {
     const dt = Math.min(50, t - (advance.lastT || t))
     advance.lastT = t
     Object.assign(view, fitGrid(w, h, cells.value, false))
-    advance(dt)
+    if (running.value) advance(dt)
     const s = currentSlice.value
     drawMap(ctx, w, h, cells.value, {
       ...view, flat: false, pal: palette(), hover: null, path: [], range: [], units: s ? s.units : [],
@@ -320,5 +322,5 @@ canvas { width: 100%; height: 300px; border-radius: 10px; }
 .metric .k { color: var(--text-faint); }
 .metric .v { color: var(--text); }
 .v.ok { color: var(--positive); }
-@media (max-width: 1000px) { .sse { grid-template-columns: 1fr; height: auto; } .replay-body { grid-template-columns: 1fr; } }
+@media (max-width: 1130px) { .sse { grid-template-columns: 1fr; height: auto; } .replay-body { grid-template-columns: 1fr; } }
 </style>

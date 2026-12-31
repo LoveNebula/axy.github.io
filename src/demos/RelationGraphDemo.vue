@@ -12,7 +12,7 @@
 
     <div class="rg">
       <div class="rg-canvas" :class="{ brushing: brushMode }">
-        <canvas ref="canvas" @mousemove="onHover" />
+        <canvas ref="canvas" @mousemove="onHover" @mouseleave="hovered = null; requestDraw()" />
       </div>
       <aside class="rg-side thin-scroll">
         <div class="block">
@@ -29,7 +29,7 @@
           <div class="blk-h">悬停节点</div>
           <div v-if="hovered" class="mono detail">
             <div>#{{ hovered.id }} · {{ caseName(hovered.cluster) }}</div>
-            <div>度 {{ hovered.degree }} · 连线 {{ Math.round(hovered.r * 10) / 10 }}</div>
+            <div>度 {{ hovered.degree }} · 半径 {{ Math.round(hovered.r * 10) / 10 }}</div>
           </div>
           <div v-else class="faint small">移动鼠标查看节点；点击可固定/解锁节点</div>
         </div>
@@ -50,7 +50,7 @@
       <div class="metric"><span class="k">节点</span><span class="v mono">{{ nodes.length }}</span></div>
       <div class="metric"><span class="k">连线</span><span class="v mono">{{ links.length }}</span></div>
       <div class="metric"><span class="k">渲染</span><span class="v mono">{{ renderMs.toFixed(1) }} ms</span></div>
-      <div class="metric"><span class="k">布局</span><span class="v mono">{{ simActive ? '运行中' : '已收敛' }}</span></div>
+      <div class="metric"><span class="k">布局</span><span class="v mono">{{ !running ? '已暂停' : simActive ? '运行中' : '已收敛' }}</span></div>
       <div class="metric"><span class="k">缩放</span><span class="v mono">×{{ transform.k.toFixed(2) }}</span></div>
       <div class="metric"><span class="k">选中</span><span class="v mono">{{ selected.size }}</span></div>
     </template>
@@ -58,8 +58,8 @@
 </template>
 
 <script setup>
+import { param } from '@/lib/lab'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
-import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from 'd3-force'
 import { quadtree } from 'd3-quadtree'
 import { select } from 'd3-selection'
 import { zoom, zoomIdentity } from 'd3-zoom'
@@ -71,27 +71,42 @@ import { alpha, palette } from '@/lib/theme'
 
 const store = useLinkStore()
 const canvas = ref(null)
-const count = ref(5000)
-const brushMode = ref(false)
-const showLinks = ref(true)
+const running = param('running', true)
+const charge = param('charge', 18)
+const gap = param('gap', 1)
+const distance = param('distance', 16)
+const count = param('count', 5000)
+const brushMode = param('brushMode', false)
+const showLinks = param('showLinks', true)
 const transform = reactive({ k: 1, x: 0, y: 0 })
-const hovered = ref(null)
+const hovered = shallowRef(null)
 const selected = reactive(new Set())
 const renderMs = ref(0)
 const simActive = ref(false)
 const nodes = shallowRef([])
 const links = shallowRef([])
 const counts = ref({})
-let sim = null
+let worker, resizeObserver, rebuildTimer
+const groups = new Map()
 let tree = null
 
 const caseName = (id) => cases.find((c) => c.id === id)?.name || id
 const caseColor = (id) => cases.find((c) => c.id === id)?.color || '#888'
 const clusterCount = (id) => counts.value[id] || 0
-const selByCluster = (id) => [...selected].filter((n) => n.cluster === id).length
+const selectionCounts = computed(() => {
+  const totals = {}
+  for (const n of selected) totals[n.cluster] = (totals[n.cluster] || 0) + 1
+  return totals
+})
+const selByCluster = id => selectionCounts.value[id]
 const topSelected = computed(() => [...selected].sort((a, b) => b.degree - a.degree).slice(0, 12))
 
 function build(n) {
+  worker?.terminate()
+  groups.clear()
+  tree = null
+  hovered.value = null
+  selected.clear()
   const clusters = cases.map((c) => c.id)
   const centers = {}
   clusters.forEach((id, i) => {
@@ -103,11 +118,17 @@ function build(n) {
   const cnt = {}
   let id = 0
   clusters.forEach((cid, ci) => {
-    const share = Math.round(n * (ci === 0 ? 0.28 : ci === 1 ? 0.24 : ci === 2 ? 0.2 : ci === 3 ? 0.16 : 0.12))
+    const share = Math.floor(n / clusters.length) + Number(ci < n % clusters.length)
+    const previousCount = list.length
     cnt[cid] = share
     const local = []
+    groups.set(cid, local)
     for (let i = 0; i < share; i++) {
       const node = { id: ++id, cluster: cid, degree: 0, r: 1 }
+      const angle = i * 2.39996
+      const radius = Math.sqrt(i) * 5
+      node.x = centers[cid].x + Math.cos(angle) * radius
+      node.y = centers[cid].y + Math.sin(angle) * radius
       local.push(node)
       list.push(node)
       // 优先连接：偏向已高度数的节点，形成枢纽
@@ -122,7 +143,7 @@ function build(n) {
       }
       // 跨集群弱连接
       if (Math.random() < 0.02 && ci > 0) {
-        const t = list[Math.floor(Math.random() * (list.length - share))]
+        const t = list[Math.floor(Math.random() * previousCount)]
         if (t && t !== node) { edges.push({ source: node, target: t }); node.degree++; t.degree++ }
       }
     }
@@ -132,28 +153,32 @@ function build(n) {
   links.value = edges
   counts.value = cnt
 
-  sim = forceSimulation(list)
-    .force('charge', forceManyBody().strength(-18).distanceMax(160))
-    .force('link', forceLink(edges).id((d) => d.id).distance(16).strength(0.15))
-    .force('collide', forceCollide().radius((d) => d.r + 1))
-    .force('cx', forceX((d) => centers[d.cluster].x).strength(0.12))
-    .force('cy', forceY((d) => centers[d.cluster].y).strength(0.12))
-    .alphaDecay(0.045)
-    .velocityDecay(0.5)
-    .on('tick', () => {
-      tree = null
-      simActive.value = true
-      requestDraw()
-    })
-    .on('end', () => { simActive.value = false; requestDraw() })
+  worker = new Worker(new URL('../lib/graph.worker.js', import.meta.url), { type: 'module' })
+  worker.onmessage = ({ data: { positions, done } }) => {
+    for (let i = 0; i < list.length; i++) {
+      list[i].x = positions[2 * i]
+      list[i].y = positions[2 * i + 1]
+    }
+    tree = null
+    simActive.value = !done
+    requestDraw()
+  }
+  worker.postMessage({
+    nodes: list, centers, running: running.value, charge: charge.value, gap: gap.value, distance: distance.value,
+    links: edges.map(e => ({ source: e.source.id - 1, target: e.target.id - 1 })),
+  })
   simActive.value = true
+  requestDraw()
 }
 
 function ensureTree() {
   if (!tree) tree = quadtree(nodes.value, (d) => d.x, (d) => d.y)
   return tree
 }
-function reheat() { if (sim) { sim.alpha(0.8).restart() } }
+function reheat() {
+  simActive.value = true
+  worker.postMessage({})
+}
 function centerTransform() {
   const c = canvas.value
   return zoomIdentity.translate((c?.clientWidth || 600) / 2, (c?.clientHeight || 420) / 2)
@@ -172,18 +197,21 @@ function nodeAt(e) {
   return t.find(mx, my, r)
 }
 function onHover(e) {
-  if (brushMode.value) return
+  if (brushMode.value || e.buttons) return
   const n = nodeAt(e)
+  if (hovered.value === (n || null)) return
   hovered.value = n || null
   canvas.value.style.cursor = n ? 'pointer' : 'grab'
   requestDraw()
 }
 function onClick(e) {
+  if (brushMode.value || e.defaultPrevented) return
   const n = nodeAt(e)
   if (!n) return
   if (n.fx !== undefined && n.fx !== null) { n.fx = null; n.fy = null }
   else { n.fx = n.x; n.fy = n.y }
-  reheat()
+  simActive.value = true
+  worker.postMessage({ pin: { id: n.id, fx: n.fx, fy: n.fy } })
 }
 let brushStart = null
 let brushRect = reactive({ x: 0, y: 0, w: 0, h: 0 })
@@ -235,6 +263,8 @@ const { fps, requestDraw } = useCanvas(canvas, {
     ctx.translate(transform.x, transform.y)
     ctx.scale(transform.k, transform.k)
     const k = transform.k
+    const left = -transform.x / k - 12, right = left + w / k + 24
+    const top = -transform.y / k - 12, bottom = top + h / k + 24
     const nds = nodes.value
     const sel = selected
     const hv = hovered.value
@@ -243,7 +273,12 @@ const { fps, requestDraw } = useCanvas(canvas, {
       ctx.lineWidth = 0.6 / k
       ctx.strokeStyle = alpha(pal.dim, 0.18)
       ctx.beginPath()
-      for (const l of links.value) { ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y) }
+      for (const { source: a, target: b } of links.value) {
+        if ((a.x < left && b.x < left) || (a.x > right && b.x > right) ||
+            (a.y < top && b.y < top) || (a.y > bottom && b.y > bottom)) continue
+        ctx.moveTo(a.x, a.y)
+        ctx.lineTo(b.x, b.y)
+      }
       ctx.stroke()
     }
     // 节点：按集群分批绘制，减少切换样式的次数
@@ -252,8 +287,8 @@ const { fps, requestDraw } = useCanvas(canvas, {
       const focus = store.hoverCaseId
       ctx.fillStyle = focus && focus !== c.id ? alpha(col, 0.15) : alpha(col, 0.85)
       ctx.beginPath()
-      for (const n of nds) {
-        if (n.cluster !== c.id) continue
+      for (const n of groups.get(c.id) || []) {
+        if (n.x < left || n.x > right || n.y < top || n.y > bottom) continue
         ctx.moveTo(n.x + n.r, n.y)
         ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2)
       }
@@ -274,7 +309,7 @@ const { fps, requestDraw } = useCanvas(canvas, {
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       for (const n of nds) {
-        if (n.degree >= 8) ctx.fillText(`#${n.id}`, n.x, n.y - n.r - 5 / k)
+        if (n.degree >= 8 && n.x >= left && n.x <= right && n.y >= top && n.y <= bottom) ctx.fillText(`#${n.id}`, n.x, n.y - n.r - 5 / k)
       }
     }
     if (hv) {
@@ -303,14 +338,24 @@ onMounted(() => {
     .scaleExtent([0.25, 10])
     .filter((e) => !brushMode.value && !e.button)
     .on('zoom', (e) => { Object.assign(transform, e.transform); requestDraw() })
-  Object.assign(transform, centerTransform())
+  resizeObserver = new ResizeObserver(() => select(canvas.value).call(zoomBehavior.transform, centerTransform()))
+  resizeObserver.observe(canvas.value)
   select(canvas.value).call(zoomBehavior).on('mousedown.brush', onDown)
   canvas.value.addEventListener('click', onClick)
 })
-onBeforeUnmount(() => { sim && sim.stop() })
-watch([count, brushMode, showLinks], () => { if (count.value !== nodes.value.length) build(count.value); requestDraw() })
-watch(() => store.hoverCaseId, requestDraw)
-watch(selected, requestDraw, { deep: true })
+onBeforeUnmount(() => {
+  clearTimeout(rebuildTimer)
+  worker?.terminate()
+  resizeObserver?.disconnect()
+  window.removeEventListener('mousemove', onBrushMove)
+  window.removeEventListener('mouseup', onBrushUp)
+})
+watch(running, value => worker?.postMessage({ running: value }))
+watch([count, charge, gap, distance], () => {
+  clearTimeout(rebuildTimer)
+  rebuildTimer = setTimeout(() => build(count.value), 180)
+})
+watch([brushMode, showLinks, () => store.hoverCaseId, () => selected.size], requestDraw)
 </script>
 
 <style scoped lang="scss">

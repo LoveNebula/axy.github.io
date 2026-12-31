@@ -17,6 +17,8 @@ export const useLinkStore = defineStore('link', () => {
   const activePhaseId = ref(null)
   const query = ref('')
   const dark = ref(true)
+  const intensity = ref(55)
+  const motion = ref(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 
   // ---- 演示组件回写的实时指标 ----
   const live = ref({ fps: 0, label: '', value: '' })
@@ -25,7 +27,7 @@ export const useLinkStore = defineStore('link', () => {
   const selectedCase = computed(() => getCase(selectedCaseId.value))
 
   const filteredCases = computed(() => {
-    const q = query.value.trim().toLowerCase()
+    const q = (query.value || '').trim().toLowerCase()
     return cases.filter((c) => {
       if (filterTechId.value && !c.techs.includes(filterTechId.value)) return false
       if (q) {
@@ -108,11 +110,11 @@ export const useLinkStore = defineStore('link', () => {
   function setLive(metrics) { live.value = { ...live.value, ...metrics } }
 
   const activeLinkCount = computed(() =>
-    [hoverCaseId.value, hoverTechId.value, filterTechId.value, activePhaseId.value, query.value.trim()].filter(Boolean).length,
+    [hoverCaseId.value, hoverTechId.value, filterTechId.value, activePhaseId.value, (query.value || '').trim()].filter(Boolean).length,
   )
 
   return {
-    selectedCaseId, hoverCaseId, hoverTechId, filterTechId, activePhaseId, query, dark, live,
+    selectedCaseId, hoverCaseId, hoverTechId, filterTechId, activePhaseId, query, dark, live, intensity, motion,
     selectedCase, filteredCases, caseEdges, relatedCases, activeLinkCount,
     isCaseDim, isTechDim, isTechHot, phaseOfCase,
     selectCase, hoverCase, hoverTech, toggleFilterTech, setPhase, setLive,

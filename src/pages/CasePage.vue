@@ -11,6 +11,7 @@
           <q-chip dense :style="{ color: cur.color, border: '1px solid ' + cur.color }" class="tag">{{ cur.tag }}</q-chip>
           <h1>{{ cur.name }}</h1>
           <p class="summary">{{ cur.summary }}</p>
+            <q-btn no-caps unelevated color="primary" class="q-mr-sm q-my-xs" icon="science" label="进入实验室" :to="labPath(cur.id)" />
           <div class="meta">
             <span><span class="faint">状态</span>{{ cur.status }}</span>
             <span><span class="faint">角色</span>{{ cur.role }}</span>
@@ -24,6 +25,16 @@
           </div>
         </div>
       </header>
+
+      <section v-if="cur.workflow" class="workflow surf pad q-mb-lg">
+        <h3>关于项目 · 从预警到复核</h3>
+        <div class="layers">
+          <article v-for="step in cur.workflow" :key="step.name" class="layer">
+            <q-icon :name="step.icon" color="primary" size="22px" />
+            <div><strong>{{ step.name }}</strong><p class="dim">{{ step.desc }}</p></div>
+          </article>
+        </div>
+      </section>
 
       <section v-if="demoComponent" class="demo-section">
         <div class="sec-h"><span class="eyebrow">Live demo</span><h2>{{ cur.demoTitle }}</h2><p class="dim">{{ cur.demoDesc }}</p></div>
@@ -90,6 +101,7 @@
 </template>
 
 <script setup>
+import { labPath } from '@/lib/lab'
 import { computed, defineAsyncComponent, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useLinkStore } from '@/stores/link'
@@ -106,7 +118,7 @@ const demos = {
   HexGridDemo: defineAsyncComponent(() => import('@/demos/HexGridDemo.vue')),
   RelationGraphDemo: defineAsyncComponent(() => import('@/demos/RelationGraphDemo.vue')),
   SseReplayDemo: defineAsyncComponent(() => import('@/demos/SseReplayDemo.vue')),
-  AgricultureDemo: defineAsyncComponent(() => import('@/demos/AgricultureDemo.vue')),
+  RemoteSensingDemo: defineAsyncComponent(() => import('@/demos/RemoteSensingDemo.vue')),
 }
 
 const cur = computed(() => getCase(props.id))
@@ -167,4 +179,15 @@ p { font-size: 14px; line-height: 1.7; margin: 0; }
 .name { font-weight: 600; }
 .pager { display: flex; justify-content: space-between; margin-top: 8px; }
 @media (max-width: 900px) { .head { grid-template-columns: 1fr; } .two-col { grid-template-columns: 1fr; } }
+h1, h2, h3 { line-height: 1.4; }
+@media (max-width: 600px) {
+  .case-page { padding: 18px 14px; }
+  .meta, .pager { flex-wrap: wrap; gap: 10px; }
+  .metric { min-width: 0; padding: 12px 4px; font-size: 12px; }
+  .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .big { font-size: 16px; }
+  .pad { padding: 14px; }
+  .rel { grid-template-columns: 10px 1fr; }
+  .rel .mono { grid-column: 2; }
+}
 </style>

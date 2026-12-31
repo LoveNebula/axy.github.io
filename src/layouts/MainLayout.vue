@@ -1,16 +1,14 @@
 <template>
   <q-layout view="hHh lpR fff">
-    <q-header reveal class="site-header" :class="{ 'text-dark': !store.dark }">
+    <ContourCanvas />
+    <q-header elevated class="site-header" :class="{ 'text-dark': !store.dark }">
       <q-toolbar class="toolbar">
-        <router-link to="/" class="logo text-grad">axy</router-link>
-        <nav class="nav-links">
-          <a v-for="l in nav" :key="l.id" href="javascript:void(0)" @click="go(l.id)">{{ l.label }}</a>
-        </nav>
-
-        <q-space />
-
+        <router-link to="/" class="logo text-grad"><img src="/axy.github.io/icons/favicon.svg?v=2" width="34" height="34" alt="">爱星云</router-link>
+        <q-tabs class="nav-links" :model-value="active" inline-label narrow-indicator active-color="primary" aria-label="页面导航">
+          <q-tab v-for="item in nav" :key="item.id" :name="item.id" :label="item.label" :icon="item.icon" @click="go(item.id)" />
+        </q-tabs>
         <div class="search">
-          <q-input v-model="store.query" dense borderless placeholder="搜索案例 / 技术" clearable debounce="150" :dark="store.dark" input-class="search-input">
+          <q-input v-model="store.query" aria-label="搜索案例或技术" @keyup.enter="go('explorer')" dense outlined rounded placeholder="搜索案例 / 技术" clearable debounce="150" :dark="store.dark" input-class="search-input">
             <template #prepend><q-icon name="search" size="18px" /></template>
           </q-input>
         </div>
@@ -19,11 +17,35 @@
           <q-icon name="hub" size="14px" /> {{ store.activeLinkCount }} 项联动
         </q-badge>
 
-        <q-btn flat round dense :icon="store.dark ? 'light_mode' : 'dark_mode'" :aria-label="store.dark ? '切换到浅色主题' : '切换到深色主题'" @click="toggleTheme">
+        <q-btn flat round dense class="theme-switch" :icon="store.dark ? 'light_mode' : 'dark_mode'" :aria-label="store.dark ? '切换到浅色主题' : '切换到深色主题'" @click="toggleTheme">
           <q-tooltip>{{ store.dark ? '切换到浅色' : '切换到深色' }}</q-tooltip>
+        </q-btn>
+        <q-btn round unelevated color="primary" class="mobile-menu" :icon="$q.screen.width <= 1150 ? 'menu' : 'tune'"
+          aria-label="打开导航与外观设置" @click="drawer = true">
+          <q-tooltip v-if="!drawer && !$q.platform.is.mobile">导航与外观设置</q-tooltip>
         </q-btn>
       </q-toolbar>
     </q-header>
+
+    <q-drawer v-model="drawer" side="right" overlay behavior="mobile" bordered :width="Math.min(340, $q.screen.width - 32)">
+      <q-scroll-area class="fit">
+        <q-toolbar>
+          <q-avatar color="primary" text-color="white" icon="auto_awesome" size="34px" />
+          <q-toolbar-title>爱星云</q-toolbar-title>
+          <q-btn round flat icon="close" aria-label="关闭侧栏" @click="drawer = false" />
+        </q-toolbar>
+        <q-list padding class="q-px-sm">
+          <q-item v-for="item in nav" :key="item.id" clickable v-ripple :active="item.id === active"
+            active-class="current-section" class="rounded-borders" @click="go(item.id)">
+            <q-item-section avatar><q-icon :name="item.icon" /></q-item-section>
+            <q-item-section>{{ item.label }}</q-item-section>
+          </q-item>
+        </q-list>
+        <q-separator />
+        <q-item-label header>外观设置</q-item-label>
+        <SceneControls class="q-px-md q-pb-lg" />
+      </q-scroll-area>
+    </q-drawer>
 
     <q-page-container>
       <router-view />
@@ -31,7 +53,7 @@
 
     <q-footer class="site-footer">
       <div class="footer-inner">
-        <span>© 2026 axy · 用 Quasar + Vue 3 构建</span>
+        <span>© 2026 爱星云 · 用 Quasar + Vue 3 构建</span>
         <span class="faint">
           <a href="https://github.com/LoveNebula/axy.github.io" target="_blank" rel="noopener" class="foot-link">GitHub 源码</a>
           <span class="sep">·</span>保留好奇，保持热爱
@@ -42,7 +64,9 @@
 </template>
 
 <script setup>
-import { onMounted, watch } from 'vue'
+import ContourCanvas from '@/components/ContourCanvas.vue'
+import SceneControls from '@/components/SceneControls.vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRouter } from 'vue-router'
 import { useLinkStore } from '@/stores/link'
@@ -51,16 +75,43 @@ const $q = useQuasar()
 const router = useRouter()
 const store = useLinkStore()
 
+const drawer = ref(false)
+const active = ref('hero')
 const nav = [
-  { id: 'hero', label: '首页' },
-  { id: 'explorer', label: '案例' },
-  { id: 'tech', label: '技术栈' },
-  { id: 'timeline', label: '时间轴' },
+  { id: 'hero', icon: 'home', label: '首页' },
+  { id: 'explorer', icon: 'widgets', label: '案例' },
+  { id: 'lab', icon: 'science', label: '实验室' },
+  { id: 'about', icon: 'person', label: '关于我' },
+  { id: 'tech', icon: 'layers', label: '技术栈' },
+  { id: 'timeline', icon: 'timeline', label: '时间轴' },
 ]
 
-function go(id) {
-  if (router.currentRoute.value.path !== '/') router.push('/')
-  requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+function syncSection() {
+  if (drawer.value) return
+  if (router.currentRoute.value.path !== '/') {
+    active.value = 'explorer'
+    return
+  }
+  const atEnd = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2
+  const section = nav.findLast(item => document.getElementById(item.id)?.getBoundingClientRect().top <= innerHeight * .35)
+  active.value = atEnd ? 'timeline' : section?.id || 'hero'
+}
+
+onMounted(() => {
+  window.addEventListener('scroll', syncSection, { passive: true })
+  window.addEventListener('resize', syncSection)
+})
+onUnmounted(() => {
+  window.removeEventListener('scroll', syncSection)
+  window.removeEventListener('resize', syncSection)
+})
+watch(router.currentRoute, () => requestAnimationFrame(syncSection), { immediate: true })
+
+async function go(id) {
+  drawer.value = false
+  if (id === 'lab') return router.push('/lab')
+  if (router.currentRoute.value.path !== '/') await router.push('/')
+  requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }))
 }
 
 function toggleTheme() {
@@ -78,11 +129,11 @@ watch(() => store.dark, (v) => $q.dark.set(v))
   border-bottom: 1px solid var(--border-soft);
 }
 .toolbar { height: 60px; padding: 0 20px; gap: 18px; }
-.logo { font-weight: 800; font-size: 20px; letter-spacing: -0.5px; text-decoration: none; }
-.nav-links { display: flex; gap: 4px; }
-.nav-links a { color: var(--text-dim); text-decoration: none; font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 8px; transition: all .2s; }
-.nav-links a:hover { color: var(--text); background: var(--card-hover); }
-.search { width: 220px; padding: 0 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--border-soft); }
+.logo { display: flex; gap: 8px; align-items: center; white-space: nowrap; font-weight: 800; font-size: 20px; letter-spacing: -0.5px; text-decoration: none; }
+.nav-links { height: 100%; color: var(--text-dim); }
+.nav-links :deep(.q-tab__icon) { font-size: 19px; }
+.current-section { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.search { margin-left: auto; min-width: 0; width: 220px; }
 .search-input { color: var(--text); font-size: 13px; }
 .link-badge { font-size: 11px; padding: 3px 8px; gap: 4px; }
 .site-footer { background: transparent; color: var(--text-faint); border-top: 1px solid var(--border-soft); }
@@ -90,5 +141,13 @@ watch(() => store.dark, (v) => $q.dark.set(v))
 .foot-link:hover { color: var(--accent); }
 .sep { margin: 0 8px; }
 .footer-inner { max-width: 1240px; margin: 0 auto; padding: 18px 24px; display: flex; justify-content: space-between; font-size: 12px; }
-@media (max-width: 900px) { .nav-links, .search { display: none; } }
+@media (max-width: 1150px) {
+  .nav-links, .link-badge { display: none; }
+  .logo { font-size: 16px; gap: 4px; }
+  .logo img { width: 26px; height: 26px; }
+  .mobile-menu { font-size: 12px; }
+  .toolbar { gap: 6px; padding: 0 12px; height: 56px; }
+  .footer-inner { flex-direction: column; gap: 8px; }
+}
+@media (min-width: 1151px) and (max-width: 1260px) { .toolbar { gap: 8px; } .search { width: 170px; } }
 </style>

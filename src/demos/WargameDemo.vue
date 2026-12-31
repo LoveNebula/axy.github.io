@@ -72,6 +72,7 @@
 </template>
 
 <script setup>
+import { param } from '@/lib/lab'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import DemoFrame from '@/components/DemoFrame.vue'
 import { useCanvas } from '@/lib/useCanvas'
@@ -89,11 +90,14 @@ const view = { size: 18, ox: 0, oy: 0 }
 const battle = shallowRef(null)
 const events = shallowRef([])
 const tick = ref(0)
-const running = ref(true)
-const speed = ref(3)
+const running = param('running', true)
+const speed = param('speed', 3)
 const selectedId = ref(null)
 const hoverUnit = ref(null)
 const hover = ref(null)
+const power = param('power', 100)
+const squad = param('squad', 6)
+watch([power, squad], init)
 const speedRef = { value: 3 }
 watch(speed, (v) => { speedRef.value = v })
 
@@ -103,6 +107,8 @@ let lastT = 0
 
 function init() {
   battle.value = createBattle(cells.value, COLS)
+  battle.value.units = battle.value.units.filter((_, index) => index % 6 < squad.value)
+  for (const unit of battle.value.units) unit.atk = Math.round(unit.atk * power.value / 100)
   events.value = []
   tick.value = 0
   selectedId.value = null
@@ -198,5 +204,7 @@ onMounted(init)
 .metric { display: flex; gap: 6px; font-size: 12px; }
 .metric .k { color: var(--text-faint); }
 .metric .v { color: var(--text); }
-@media (max-width: 900px) { .wg { grid-template-columns: 1fr; height: auto; } .wg-map { height: 320px; } }
+@media (max-width: 900px) { .wg { grid-template-columns: 1fr; height: auto; } .wg-map { height: 320px; }
+  .wg-log { flex: none; height: 170px; }
+}
 </style>

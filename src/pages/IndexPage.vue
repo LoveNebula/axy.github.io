@@ -3,6 +3,8 @@
     <HeroSection />
     <KpiBar class="kpi-wrap" />
     <CaseExplorer />
+    <PathLab />
+    <AboutSection />
     <TechSection />
     <TimelineRail />
     <div class="spacer" />
@@ -14,6 +16,8 @@ import HeroSection from '@/components/HeroSection.vue'
 import KpiBar from '@/components/KpiBar.vue'
 import CaseExplorer from '@/components/CaseExplorer.vue'
 import TimelineRail from '@/components/TimelineRail.vue'
+import PathLab from '@/components/PathLab.vue'
+import AboutSection from '@/components/AboutSection.vue'
 import TechSection from '@/components/TechSection.vue'
 </script>
 

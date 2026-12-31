@@ -1,20 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="bg" x1="18" y1="12" x2="112" y2="120" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#1b2435" />
-      <stop offset="1" stop-color="#090c12" />
+    <linearGradient id="sky" x2=".85" y2="1">
+      <stop stop-color="#152858"/>
+      <stop offset="1" stop-color="#140c37"/>
     </linearGradient>
-    <linearGradient id="mark" x1="31" y1="31" x2="99" y2="96" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#22d3ee" />
-      <stop offset="0.5" stop-color="#5b8cff" />
-      <stop offset="1" stop-color="#8b5cf6" />
+    <linearGradient id="orbit" x1="0" y1="1" x2=".9" y2="0">
+      <stop stop-color="#a585ff"/>
+      <stop offset=".5" stop-color="#678aff"/>
+      <stop offset="1" stop-color="#2af1ff"/>
     </linearGradient>
   </defs>
-  <rect x="3" y="3" width="122" height="122" rx="30" fill="url(#bg)" />
-  <rect x="4" y="4" width="120" height="120" rx="29" fill="none" stroke="#ffffff" stroke-opacity="0.1" stroke-width="2" />
-  <path d="M33 91L61 32L94 91M45 71H82" fill="none" stroke="url(#mark)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="61" cy="32" r="9" fill="#22d3ee" stroke="#101622" stroke-width="4" />
-  <circle cx="33" cy="91" r="9" fill="#5b8cff" stroke="#101622" stroke-width="4" />
-  <circle cx="94" cy="91" r="9" fill="#8b5cf6" stroke="#101622" stroke-width="4" />
-  <circle cx="64" cy="71" r="5" fill="#f4f8ff" />
+  <rect width="64" height="64" rx="16" fill="url(#sky)"/>
+  <ellipse cx="32" cy="33" rx="28" ry="12" transform="rotate(-32 32 33)" fill="none" stroke="url(#orbit)" stroke-width="5"/>
+  <path fill="#fff" d="M31 7Q34 27 50 31Q34 34 31 55Q28 35 12 31Q28 27 31 7Z"/>
+  <circle cx="53" cy="17" r="5" fill="#45ecff"/>
 </svg>

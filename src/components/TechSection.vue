@@ -5,7 +5,7 @@
         <div class="eyebrow">Stack</div>
         <h2>技术栈联动</h2>
       </div>
-      <p class="dim head-desc">左侧技术树按领域分组，右侧矩阵展示技术与案例的对应关系。两处共享同一份悬停与筛选状态。</p>
+      <p class="dim head-desc">技术树按领域分组，矩阵展示技术与案例的对应关系。两处共享同一份悬停与筛选状态。</p>
     </div>
     <div class="tech-grid">
       <TechTree />

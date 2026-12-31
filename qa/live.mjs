@@ -1,5 +1,7 @@
 // 线上站点冒烟检查：打开 https://lovenebula.github.io/axy.github.io/ ，确认渲染、标题、演示与联动。
+import { mkdirSync } from 'node:fs'
 import puppeteer from 'puppeteer-core'
+mkdirSync('qa/out', { recursive: true })
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const url = process.argv[2] || 'https://lovenebula.github.io/axy.github.io/'
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--window-size=1440,1000', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] })
@@ -24,14 +26,14 @@ const info = await page.evaluate(() => ({
 console.log(JSON.stringify(info, null, 1))
 console.log('errors:', errors.length ? errors.join('\n') : 'none')
 await page.screenshot({ path: 'qa/out/live-home.png' })
-await page.evaluate(() => [...document.querySelectorAll('.case-row')].find((row) => row.textContent.includes('农业信贷'))?.click())
-await new Promise((r) => setTimeout(r, 1000))
-console.log('agriculture demo:', await page.evaluate(() => ({
+await page.evaluate(() => [...document.querySelectorAll('.case-row')].find((row) => row.textContent.includes('遥感智监'))?.click())
+await page.waitForSelector('.map-wrap[data-ready=true]', { timeout: 90000 })
+console.log('remote-sensing demo:', await page.evaluate(() => ({
   title: document.querySelector('.demo-title')?.textContent.trim(),
   projects: document.querySelectorAll('.project-card').length,
   plots: document.querySelectorAll('.plot-hit').length,
   warnings: document.querySelectorAll('.warning-card').length,
 })))
-await page.screenshot({ path: 'qa/out/live-agriculture.png' })
+await page.screenshot({ path: 'qa/out/live-remote-sensing.png' })
 console.log('final errors:', errors.length ? [...new Set(errors)].join('\n') : 'none')
 await browser.close()

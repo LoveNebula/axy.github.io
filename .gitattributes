@@ -1,0 +1,11 @@
+# Classify source files by their actual languages.
+*.vue linguist-language=Vue
+*.mjs linguist-language=JavaScript
+src/**/*.ts linguist-language=TypeScript
+*.scss linguist-language=SCSS
+
+# Exclude generated output and bundled third-party code if ever tracked.
+dist/** linguist-generated=true
+.quasar/** linguist-generated=true
+public/cesium/** linguist-vendored=true
+public/construction/*.tif binary
