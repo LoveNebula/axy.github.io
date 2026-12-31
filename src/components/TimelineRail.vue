@@ -51,11 +51,11 @@ const caseColor = (id) => getCase(id)?.color || 'var(--accent)'
 .head-desc { font-size: 13px; max-width: 520px; }
 .rail { padding: 28px 28px 22px; }
 .track { height: 4px; background: var(--border); border-radius: 2px; margin: 0 0 24px; overflow: hidden; }
-.progress { height: 100%; background: var(--grad); transition: width .6s ease; }
+.progress { height: 100%; background: var(--grad); transition: width .6s ease; border-radius: 2px; box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 70%, transparent); }
 .phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-.phase-card { display: flex; gap: 14px; padding: 14px; border-radius: 12px; border: 1px solid transparent; cursor: pointer; }
-.phase-card:hover { background: var(--card-hover); }
-.phase-card.active { border-color: var(--accent); background: var(--card-hover); }
+.phase-card { display: flex; gap: 14px; padding: 16px; border-radius: 14px; border: 1px solid var(--border-soft); cursor: pointer; transition: transform .22s ease, border-color .22s ease, background .22s ease, box-shadow .22s ease; }
+.phase-card:hover { background: var(--card-hover); transform: translateY(-2px); box-shadow: var(--shadow); }
+.phase-card.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--card-hover)); }
 .idx { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; flex: none; border: 1px solid var(--border); color: var(--text-dim); }
 .idx.done { background: var(--positive); color: #0b0d12; border-color: transparent; }
 .idx.active { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }

@@ -44,9 +44,14 @@ const techCount = Object.keys(techs).length
 
 <style scoped lang="scss">
 .kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; max-width: 1400px; margin: 0 auto; padding: 0 24px; }
-.surf { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.surf { padding: 14px 16px; display: flex; flex-direction: column; gap: 3px; position: relative; overflow: hidden; transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease; }
+.surf::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--grad); opacity: 0; transition: opacity .22s ease; }
+.surf:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 32%, var(--border)); box-shadow: var(--shadow); }
+.surf:hover::after { opacity: 1; }
 .surf.hot { border-color: var(--accent); }
-.kpi-live { flex-direction: row; align-items: center; gap: 10px; }
-.big { font-size: 22px; font-weight: 700; color: var(--text); line-height: 1.1; }
-.label { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.surf.hot::after { opacity: 1; }
+.kpi-live { flex-direction: row; align-items: center; gap: 12px; }
+.big { font-size: 21px; font-weight: 700; color: var(--accent); line-height: 1.15; letter-spacing: -0.5px; font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.label { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-faint); }
+.kpi-live .big { background: var(--grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 </style>

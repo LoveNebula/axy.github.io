@@ -124,14 +124,18 @@ watch(() => store.dark, (v) => $q.dark.set(v))
 
 <style scoped lang="scss">
 .site-header {
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
-  backdrop-filter: blur(16px);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
   border-bottom: 1px solid var(--border-soft);
 }
-.toolbar { height: 60px; padding: 0 20px; gap: 18px; }
+.toolbar { height: 62px; padding: 0 20px; gap: 18px; }
 .logo { display: flex; gap: 8px; align-items: center; white-space: nowrap; font-weight: 800; font-size: 20px; letter-spacing: -0.5px; text-decoration: none; }
+.logo img { filter: drop-shadow(0 2px 6px rgba(91, 140, 255, 0.5)); }
 .nav-links { height: 100%; color: var(--text-dim); }
 .nav-links :deep(.q-tab__icon) { font-size: 19px; }
+.nav-links :deep(.q-tab) { transition: color .2s ease; }
+.nav-links :deep(.q-tab:hover) { color: var(--text); }
 .current-section { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .search { margin-left: auto; min-width: 0; width: 220px; }
 .search-input { color: var(--text); font-size: 13px; }

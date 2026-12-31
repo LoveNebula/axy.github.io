@@ -1,35 +1,38 @@
 /* app global css —— 设计令牌：所有 Canvas 演示与 Vue 组件共享同一套颜色 */
 
 :root {
-  --bg: #0b0d12;
-  --bg-soft: #12151d;
-  --card: #161a24;
-  --card-hover: #1b202c;
-  --border: #232936;
-  --border-soft: #1d2230;
-  --text: #e8ecf3;
-  --text-dim: #9aa3b5;
-  --text-faint: #939eb3;
+  --bg: #07090f;
+  --bg-soft: #0d1018;
+  --card: #12151f;
+  --card-hover: #171b28;
+  --border: #222836;
+  --border-soft: #1a1f2c;
+  --text: #eef1f8;
+  --text-dim: #9aa3b8;
+  --text-faint: #8a94aa;
   --accent: #5b8cff;
   --accent-2: #8b5cf6;
   --accent-3: #22d3ee;
   --grad: linear-gradient(120deg, #5b8cff 0%, #8b5cf6 50%, #22d3ee 100%);
   --radius: 16px;
+  --radius-sm: 12px;
   --shadow: 0 10px 40px -12px rgba(0, 0, 0, 0.6);
-  --grid-line: rgba(255, 255, 255, 0.025);
+  --shadow-lg: 0 24px 70px -20px rgba(0, 0, 0, 0.7);
+  --grid-line: rgba(255, 255, 255, 0.03);
 }
 
 body.body--light {
-  --bg: #f5f7fb;
-  --bg-soft: #eef1f7;
+  --bg: #f4f6fb;
+  --bg-soft: #eef1f8;
   --card: #ffffff;
   --card-hover: #f3f6ff;
-  --border: #dfe4ee;
-  --border-soft: #e8ecf4;
-  --text: #111827;
-  --text-dim: #4b5563;
-  --text-faint: #59657a;
-  --shadow: 0 10px 30px -14px rgba(20, 30, 60, 0.25);
+  --border: #dde3ef;
+  --border-soft: #e7ecf5;
+  --text: #0f1626;
+  --text-dim: #47506b;
+  --text-faint: #5c6680;
+  --shadow: 0 10px 30px -16px rgba(20, 30, 60, 0.22);
+  --shadow-lg: 0 26px 60px -24px rgba(20, 30, 60, 0.28);
   --grid-line: rgba(0, 0, 0, 0.035);
 }
 
@@ -57,11 +60,32 @@ body {
 }
 
 .eyebrow {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 2.5px;
+  letter-spacing: 3px;
   text-transform: uppercase;
   color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.eyebrow::before {
+  content: '';
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--grad);
+}
+
+/* 渐变描边卡片：hover 时点亮边缘，营造纵深与精致感 */
+.glow-card {
+  position: relative;
+  transition: transform .28s cubic-bezier(.2,.7,.3,1), box-shadow .28s ease, border-color .28s ease;
+}
+.glow-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+  box-shadow: var(--shadow-lg), 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .dim { color: var(--text-dim); }

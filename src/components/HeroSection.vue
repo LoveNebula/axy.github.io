@@ -83,24 +83,29 @@ function onPick() {
 </script>
 
 <style scoped lang="scss">
-.hero { position: relative; padding: 72px 24px 40px; overflow: hidden; }
+.hero { position: relative; padding: 84px 24px 48px; overflow: hidden; }
 .bg-glow { position: absolute; inset: 0; pointer-events: none; }
-.bg-glow::before, .bg-glow::after { content: ''; position: absolute; border-radius: 50%; filter: blur(120px); opacity: .22; }
-.bg-glow::before { width: 560px; height: 560px; background: #5b8cff; top: -160px; left: -120px; }
-.bg-glow::after { width: 520px; height: 520px; background: #8b5cf6; bottom: -180px; right: -140px; }
+.bg-glow::before, .bg-glow::after { content: ''; position: absolute; border-radius: 50%; filter: blur(130px); }
+.bg-glow::before { width: 620px; height: 620px; background: #5b8cff; top: -180px; left: -140px; opacity: .2; animation: drift1 14s ease-in-out infinite alternate; }
+.bg-glow::after { width: 560px; height: 560px; background: #8b5cf6; bottom: -200px; right: -160px; opacity: .16; animation: drift2 18s ease-in-out infinite alternate; }
+@keyframes drift1 { to { transform: translate(50px, 30px) scale(1.08); } }
+@keyframes drift2 { to { transform: translate(-40px, -30px) scale(1.12); } }
 .bg-grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%); }
 .hero-inner { position: relative; max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; align-items: center; }
-.badge { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .5px; color: var(--accent-3); background: color-mix(in srgb, var(--accent-3) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent-3) 30%, transparent); padding: 6px 14px; border-radius: 999px; margin-bottom: 22px; }
+.badge { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .5px; color: var(--accent-3); background: color-mix(in srgb, var(--accent-3) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent-3) 30%, transparent); padding: 6px 14px; border-radius: 999px; margin-bottom: 22px; backdrop-filter: blur(6px); }
 .badge .dot { width: 8px; height: 8px; background: #22d3ee; border-radius: 50%; animation: pulse 2s infinite; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(34, 211, 238, .5); } 70% { box-shadow: 0 0 0 8px rgba(34, 211, 238, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); } }
-h1 { font-size: clamp(36px, 4.1vw, 56px); font-weight: 800; line-height: 1.24; letter-spacing: -2px; margin: 0 0 18px; }
-.subtitle { font-size: 16px; color: var(--text-dim); line-height: 1.8; max-width: 530px; margin: 0 0 12px; }
+h1 { font-size: clamp(38px, 4.4vw, 60px); font-weight: 800; line-height: 1.16; letter-spacing: -2.2px; margin: 0 0 18px; }
+.subtitle { font-size: 16px; color: var(--text-dim); line-height: 1.75; max-width: 530px; margin: 0 0 12px; }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-.btn-primary { background: var(--grad); color: #fff; padding: 10px 20px; border-radius: 12px; font-weight: 600; }
-.btn-ghost { color: var(--text); border-color: var(--border); background: var(--card); padding: 10px 20px; border-radius: 12px; font-weight: 600; }
-.hero-stats { display: flex; gap: 22px; margin-top: 28px; font-size: 13px; color: var(--text-dim); }
-.hero-stats b { color: var(--text); font-size: 18px; margin-right: 4px; }
-.graph-card { border-radius: 22px; overflow: hidden; border-color: var(--border); background: color-mix(in srgb, var(--card) 80%, transparent); box-shadow: var(--shadow); }
+.btn-primary { background: var(--grad); color: #fff; padding: 12px 24px; border-radius: 13px; font-weight: 600; box-shadow: 0 8px 24px -8px rgba(91, 140, 255, .6); transition: transform .2s ease, box-shadow .2s ease; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 32px -10px rgba(91, 140, 255, .7); }
+.btn-ghost { color: var(--text); border-color: var(--border); background: color-mix(in srgb, var(--card) 60%, transparent); padding: 12px 24px; border-radius: 13px; font-weight: 600; transition: transform .2s ease, border-color .2s ease; }
+.btn-ghost:hover { transform: translateY(-2px); border-color: var(--accent); }
+.hero-stats { display: flex; gap: 26px; margin-top: 30px; font-size: 13px; color: var(--text-dim); }
+.hero-stats b { color: var(--text); font-size: 19px; margin-right: 4px; }
+.graph-card { border-radius: 22px; overflow: hidden; border-color: var(--border); background: color-mix(in srgb, var(--card) 82%, transparent); box-shadow: var(--shadow-lg); position: relative; }
+.graph-card::before { content: ''; position: absolute; inset: 0; border-radius: 22px; padding: 1px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 45%, transparent), transparent 40%, transparent 70%, color-mix(in srgb, var(--accent-2) 40%, transparent)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
 @media (max-width: 1000px) { .hero-inner { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) {
   .hero { padding: 36px 16px 30px; }
