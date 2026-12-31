@@ -83,7 +83,8 @@ const nav = [
   { id: 'lab', icon: 'science', label: '实验室' },
   { id: 'about', icon: 'person', label: '关于我' },
   { id: 'tech', icon: 'layers', label: '技术栈' },
-  { id: 'timeline', icon: 'timeline', label: '时间轴' },
+  { id: 'timeline', icon: 'timeline', label: '路线图' },
+  { id: 'news', icon: 'newspaper', label: '资讯' },
 ]
 
 function syncSection() {

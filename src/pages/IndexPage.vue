@@ -7,6 +7,7 @@
     <AboutSection />
     <TechSection />
     <TimelineRail />
+    <NewsSection />
     <div class="spacer" />
   </q-page>
 </template>
@@ -19,6 +20,7 @@ import TimelineRail from '@/components/TimelineRail.vue'
 import PathLab from '@/components/PathLab.vue'
 import AboutSection from '@/components/AboutSection.vue'
 import TechSection from '@/components/TechSection.vue'
+import NewsSection from '@/components/NewsSection.vue'
 </script>
 
 <style scoped lang="scss">
