@@ -1,0 +1,26 @@
+// 线上站点冒烟检查：打开 https://lovenebula.github.io/axy.github.io/ ，确认渲染、标题、演示与联动。
+import puppeteer from 'puppeteer-core'
+const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+const url = process.argv[2] || 'https://lovenebula.github.io/axy.github.io/'
+const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--window-size=1440,1000', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] })
+const page = await browser.newPage()
+await page.setViewport({ width: 1440, height: 1000 })
+const errors = []
+page.on('pageerror', (e) => errors.push(e.message))
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+page.on('requestfailed', (r) => errors.push('requestfailed ' + r.url()))
+page.on('response', (r) => { if (r.status() >= 400) errors.push(`http ${r.status()} ${r.url()}`) })
+await page.goto(url, { waitUntil: 'networkidle0', timeout: 60000 })
+await new Promise((r) => setTimeout(r, 3000))
+const info = await page.evaluate(() => ({
+  title: document.title,
+  desc: document.querySelector('meta[name=description]')?.content.slice(0, 30),
+  cases: [...document.querySelectorAll('.case-row .row-name')].map((e) => e.textContent),
+  heroCanvas: !!document.querySelector('.case-graph'),
+  kpi: document.querySelector('.kpi')?.innerText.replace(/\s+/g, ' ').slice(0, 60),
+  script: [...document.scripts].map((s) => s.src).filter(Boolean).map((s) => s.split('/').pop()),
+}))
+console.log(JSON.stringify(info, null, 1))
+console.log('errors:', errors.length ? errors.join('\n') : 'none')
+await page.screenshot({ path: 'qa/out/live-home.png' })
+await browser.close()

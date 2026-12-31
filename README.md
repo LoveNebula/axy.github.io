@@ -57,7 +57,7 @@ src/
   pages/           IndexPage / CasePage / ErrorNotFound
   layouts/         MainLayout（顶栏搜索、主题切换、页脚）
 scripts/preview.mjs  零依赖静态服务器，把 dist/spa 挂在 /axy.github.io/ 下
-qa/                  基于 puppeteer-core 的联动回归与截图脚本（verify / shot / diag）
+qa/                  基于 puppeteer-core 的联动回归与截图脚本（verify / shot / diag / live 线上冒烟）
 ```
 
 ## 联动一览
@@ -78,7 +78,9 @@ qa/                  基于 puppeteer-core 的联动回归与截图脚本（veri
 
 仓库已带 `.github/workflows/deploy.yml`：push 到 `main` 后自动 `npm ci && npm run build`，并把 `dist/spa` 发布到 GitHub Pages。
 
-首次启用需在仓库 **Settings → Pages → Build and deployment** 把 Source 设为 **GitHub Actions**。
+首次启用需在仓库 **Settings → Pages → Build and deployment** 把 Source 设为 **GitHub Actions**（本仓库已切换为 Actions）。
+
+一次 push 到 `main` 后：工作流约 40–50 秒完成构建与发布（实测三次为 40s / 43s / 44s），随后线上 HTML 在几十秒内更新；若浏览器仍显示旧页面，强刷一次即可。
 
 ## 已知边界
 
