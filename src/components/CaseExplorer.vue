@@ -79,6 +79,7 @@
 
           <aside class="detail-side">
             <div class="kv"><span class="faint">状态</span><span>{{ cur.status }}</span></div>
+            <div class="kv"><span class="faint">项目来源</span><strong>CoderFly</strong></div>
             <div class="kv"><span class="faint">角色</span><span>{{ cur.role }}</span></div>
             <div class="kv"><span class="faint">阶段</span>
               <span class="phases">
@@ -181,7 +182,7 @@ const linkDims = [
 .detail-main { min-width: 0; }
 .detail-side { border-left: 1px dashed var(--border-soft); padding-left: 20px; }
 .summary { color: var(--text-dim); font-size: 14px; margin: 0 0 14px; }
-.kv { display: grid; grid-template-columns: 48px 1fr; gap: 8px; font-size: 13px; align-items: center; margin-bottom: 6px; }
+.kv { display: grid; grid-template-columns: 4em 1fr; gap: 8px; font-size: 13px; align-items: center; margin-bottom: 6px; }
 .phases { display: flex; gap: 6px; flex-wrap: wrap; }
 .phase-badge { cursor: pointer; font-size: 11px; }
 .sub-h { font-size: 12px; font-weight: 700; color: var(--text-dim); margin: 16px 0 8px; display: flex; gap: 8px; align-items: baseline; }

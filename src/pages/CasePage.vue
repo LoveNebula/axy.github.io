@@ -11,7 +11,8 @@
           <q-chip dense :style="{ color: cur.color, border: '1px solid ' + cur.color }" class="tag">{{ cur.tag }}</q-chip>
           <h1>{{ cur.name }}</h1>
           <p class="summary">{{ cur.summary }}</p>
-            <q-btn no-caps unelevated color="primary" class="q-mr-sm q-my-xs" icon="science" label="进入实验室" :to="labPath(cur.id)" />
+          <p class="text-body2">项目来源与致谢 · <strong class="text-primary">CoderFly</strong></p>
+          <q-btn no-caps unelevated color="primary" class="q-mr-sm q-my-xs" icon="science" label="进入实验室" :to="labPath(cur.id)" />
           <div class="meta">
             <span><span class="faint">状态</span>{{ cur.status }}</span>
             <span><span class="faint">角色</span>{{ cur.role }}</span>

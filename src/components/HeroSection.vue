@@ -9,6 +9,7 @@
         <p class="subtitle">
           我是一名全栈开发者，专注于 Web GIS 和交互可视化。在这里，你可以对比两期遥感影像、探索五千个节点的网络，或改一个参数，看看路径如何改变。
         </p>
+        <p class="text-body2 q-mb-md">本站所有项目与实践均源自 <strong class="text-primary">CoderFly</strong>，在此特别致谢。</p>
         <div class="hero-actions">
           <q-btn no-caps unelevated class="btn-primary" label="查看案例演示" icon-right="arrow_forward" @click="goTo('explorer')" />
           <q-btn no-caps outline class="btn-ghost" label="技术实验室" icon="science" to="/lab" />
@@ -93,7 +94,7 @@ function onPick() {
 .badge .dot { width: 8px; height: 8px; background: #22d3ee; border-radius: 50%; animation: pulse 2s infinite; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(34, 211, 238, .5); } 70% { box-shadow: 0 0 0 8px rgba(34, 211, 238, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); } }
 h1 { font-size: clamp(36px, 4.1vw, 56px); font-weight: 800; line-height: 1.24; letter-spacing: -2px; margin: 0 0 18px; }
-.subtitle { font-size: 16px; color: var(--text-dim); line-height: 1.8; max-width: 530px; margin: 0 0 28px; }
+.subtitle { font-size: 16px; color: var(--text-dim); line-height: 1.8; max-width: 530px; margin: 0 0 12px; }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .btn-primary { background: var(--grad); color: #fff; padding: 10px 20px; border-radius: 12px; font-weight: 600; }
 .btn-ghost { color: var(--text); border-color: var(--border); background: var(--card); padding: 10px 20px; border-radius: 12px; font-weight: 600; }

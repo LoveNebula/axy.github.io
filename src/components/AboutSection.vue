@@ -4,6 +4,11 @@
       <div class="eyebrow">About · 爱星云</div>
       <h2>关于我</h2>
       <p>我是爱星云，一名专注于 Web GIS、仿真系统与数据可视化的全栈开发者。我喜欢从使用者要回答的问题出发，决定地图上该显示什么、点击后该联动哪些信息。</p>
+      <q-banner rounded class="q-mb-md surf">
+        <template #avatar><q-icon name="favorite_border" color="primary" /></template>
+        <strong>项目来源与致谢</strong>
+        <div class="q-mt-xs">感谢 <strong class="text-primary">CoderFly</strong>。本站展示的所有项目、实践经历和技术实验均源自 CoderFly。我把这些内容整理成可交互的案例，方便大家动手验证每个设计选择如何影响结果。</div>
+      </q-banner>
       <q-list separator>
         <q-item v-for="item in topics" :key="item.id" clickable :to="'/case/' + item.id">
           <q-item-section avatar><q-icon :name="item.icon" color="primary" /></q-item-section>

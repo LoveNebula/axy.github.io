@@ -49,6 +49,7 @@
           </div>
           <q-btn flat no-caps icon-right="arrow_forward" label="案例详情" :to="'/case/' + lab.caseId" />
         </div>
+        <div class="text-caption">实验来源与致谢 · <strong class="text-primary">CoderFly</strong></div>
         <p class="dim">{{ lab.tip }}</p>
         <LabStage :key="id + revision" :settings="settings" :name="demoName" />
         <div class="console surf q-mt-md">
