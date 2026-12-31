@@ -68,7 +68,7 @@ const filtered = await page.evaluate(() => ({
 check('联动·点击技术过滤案例并同步矩阵高亮', filtered.visible === 2 && filtered.hotRow === 1, JSON.stringify(filtered))
 await page.evaluate(() => document.querySelector('.filter-chip .q-chip__icon--remove')?.click())
 await sleep(300)
-check('联动·移除过滤后恢复全部案例', await page.evaluate(() => [...document.querySelectorAll('.case-row')].filter((r) => !r.classList.contains('hidden')).length === 5))
+check('联动·移除过滤后恢复全部案例', await page.evaluate(() => [...document.querySelectorAll('.case-row')].filter((r) => !r.classList.contains('hidden')).length === 6))
 
 // 5. 联动四：时间轴阶段 → 案例高亮
 await page.evaluate(() => document.querySelectorAll('.phase-card')[2]?.click())
@@ -77,7 +77,7 @@ const phaseDim = await page.evaluate(() => ({
   dim: [...document.querySelectorAll('.case-row')].filter((r) => r.classList.contains('is-dim')).length,
   badge: document.querySelector('.link-badge')?.textContent.trim() || '',
 }))
-check('联动·选择阶段后无关案例变暗并显示联动计数', phaseDim.dim === 2 && phaseDim.badge.includes('联动'), JSON.stringify(phaseDim))
+check('联动·选择阶段后无关案例变暗并显示联动计数', phaseDim.dim === 3 && phaseDim.badge.includes('联动'), JSON.stringify(phaseDim))
 await page.evaluate(() => document.querySelectorAll('.phase-card')[2]?.click())
 
 // 6. 联动五：搜索
@@ -130,7 +130,29 @@ const sse = await page.evaluate(() => {
 const pauseLine = sse.kvs.find((k) => k.includes('暂停信令')) || ''
 check('演示·SSE 产生暂停信令并消费切片', parseInt(pauseLine.replace(/\D/g, '')) > 0 && sse.applied.length === 3, JSON.stringify(sse))
 
-// 10. 主题联动：切换浅色后 body 类变化且画布重绘
+// 10. 演示：农业遥感项目 / 地块 / 影像 / 预警联动
+await clickByText('.case-row', '农业信贷遥感监测')
+await sleep(1000)
+await clickByText('.project-card', '仓储中心')
+await sleep(250)
+check('演示·农业项目切换联动地块与预警', await page.evaluate(() => document.querySelector('.map-wrap')?.textContent.includes('C-02') && document.querySelector('.warning-list')?.textContent.includes('工程进度偏差')))
+await clickByText('.project-card', '冬小麦')
+await sleep(250)
+const agriSwipe = await page.evaluate(() => {
+  const line = document.querySelector('.map-wrap line')
+  const before = line?.getAttribute('x1')
+  const input = document.querySelector('.swipe-range')
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+  setter.call(input, '73')
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  return new Promise((resolve) => setTimeout(() => resolve({ before, after: line?.getAttribute('x1'), plots: document.querySelectorAll('.plot-hit').length }), 100))
+})
+check('演示·农业多期影像卷帘可拖动', agriSwipe.plots === 4 && agriSwipe.before !== agriSwipe.after, JSON.stringify(agriSwipe))
+await page.evaluate(() => document.querySelector('.resolve-btn')?.click())
+await sleep(250)
+check('演示·农业预警解除并留痕', await page.evaluate(() => document.querySelector('.warning-list')?.textContent.includes('刚刚') && document.querySelector('.warning-list')?.textContent.includes('现场核实完成')))
+
+// 11. 主题联动：切换浅色后 body 类变化且画布重绘
 await page.evaluate(() => { const b = [...document.querySelectorAll('.site-header button')]; b[b.length - 1]?.click() })
 await sleep(600)
 check('联动·主题切换生效', await page.evaluate(() => document.body.classList.contains('body--light')))

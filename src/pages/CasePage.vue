@@ -106,6 +106,7 @@ const demos = {
   HexGridDemo: defineAsyncComponent(() => import('@/demos/HexGridDemo.vue')),
   RelationGraphDemo: defineAsyncComponent(() => import('@/demos/RelationGraphDemo.vue')),
   SseReplayDemo: defineAsyncComponent(() => import('@/demos/SseReplayDemo.vue')),
+  AgricultureDemo: defineAsyncComponent(() => import('@/demos/AgricultureDemo.vue')),
 }
 
 const cur = computed(() => getCase(props.id))

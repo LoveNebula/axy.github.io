@@ -7,7 +7,7 @@
         <div class="badge"><span class="dot" />Quasar 2 · Vue 3 · Pinia · Canvas · D3</div>
         <h1>你好，我是 <span class="text-grad">axy</span><br>一名全栈开发者</h1>
         <p class="subtitle">
-          热衷于把复杂系统变得优雅 —— 专注兵棋推演与仿真系统、关系图谱可视化，以及高性能前端工程。
+          热衷于把复杂系统变得优雅 —— 专注兵棋推演与仿真系统、农业遥感一张图、关系图谱可视化，以及高性能前端工程。
           这里的每个案例都可以当场操作。
         </p>
         <div class="hero-actions">
@@ -17,7 +17,7 @@
         <div class="hero-stats mono">
           <span><b>5000+</b> 图节点</span>
           <span><b>3</b> 升级阶段</span>
-          <span><b>4</b> 可交互演示</span>
+          <span><b>5</b> 可交互演示</span>
         </div>
       </div>
       <div class="hero-visual">

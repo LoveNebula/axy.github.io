@@ -17,10 +17,21 @@ const info = await page.evaluate(() => ({
   desc: document.querySelector('meta[name=description]')?.content.slice(0, 30),
   cases: [...document.querySelectorAll('.case-row .row-name')].map((e) => e.textContent),
   heroCanvas: !!document.querySelector('.case-graph'),
+  icon: document.querySelector('link[rel="icon"]')?.href,
   kpi: document.querySelector('.kpi')?.innerText.replace(/\s+/g, ' ').slice(0, 60),
   script: [...document.scripts].map((s) => s.src).filter(Boolean).map((s) => s.split('/').pop()),
 }))
 console.log(JSON.stringify(info, null, 1))
 console.log('errors:', errors.length ? errors.join('\n') : 'none')
 await page.screenshot({ path: 'qa/out/live-home.png' })
+await page.evaluate(() => [...document.querySelectorAll('.case-row')].find((row) => row.textContent.includes('农业信贷'))?.click())
+await new Promise((r) => setTimeout(r, 1000))
+console.log('agriculture demo:', await page.evaluate(() => ({
+  title: document.querySelector('.demo-title')?.textContent.trim(),
+  projects: document.querySelectorAll('.project-card').length,
+  plots: document.querySelectorAll('.plot-hit').length,
+  warnings: document.querySelectorAll('.warning-card').length,
+})))
+await page.screenshot({ path: 'qa/out/live-agriculture.png' })
+console.log('final errors:', errors.length ? [...new Set(errors)].join('\n') : 'none')
 await browser.close()

@@ -14,6 +14,12 @@ export const techs = {
   quasar:    { name: 'Quasar 2', cat: 'frontend', note: 'Material 组件 + Vite 工具链' },
   pinia:     { name: 'Pinia', cat: 'frontend', note: '全局联动状态' },
   vite:      { name: 'Vite', cat: 'frontend', note: '极速构建' },
+  typescript:{ name: 'TypeScript', cat: 'frontend', note: '类型化业务与地图模块' },
+  elementplus:{ name: 'Element Plus', cat: 'frontend', note: '企业级表单与反馈组件' },
+  unocss:    { name: 'UnoCSS', cat: 'frontend', note: '原子化样式' },
+  echarts:   { name: 'ECharts', cat: 'dataviz', note: '趋势 / 分布 / 处置率图表' },
+  cesium:    { name: 'Cesium', cat: 'dataviz', note: '三维地图与双底图纠偏' },
+  geotiff:   { name: 'GeoTIFF', cat: 'dataviz', note: '遥感影像解码与多期卷帘' },
   leaflet:   { name: 'Leaflet', cat: 'dataviz', note: '地理底图' },
   antdv:     { name: 'Ant Design Vue', cat: 'frontend', note: '后台 UI' },
   d3:        { name: 'D3.js', cat: 'dataviz', note: 'd3-force / hierarchy / zoom' },
@@ -28,6 +34,7 @@ export const techs = {
   mqtt:      { name: 'MQTT', cat: 'comm', note: '实时数据订阅' },
   protobuf:  { name: 'Protobuf', cat: 'comm', note: '二进制协议 + pako 压缩' },
   sse:       { name: 'SSE', cat: 'comm', note: '服务端推送回放流' },
+  axios:     { name: 'Axios', cat: 'comm', note: '业务接口与适配层' },
 }
 
 export const techIds = Object.keys(techs)

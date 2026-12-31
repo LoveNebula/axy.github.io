@@ -1,5 +1,5 @@
 // 本地 QA 脚本：用本机 Chrome 打开开发服务器，收集控制台错误并截图。
-// 用法：node .qa/shot.mjs [baseUrl]
+// 用法：node qa/shot.mjs [baseUrl]
 import puppeteer from 'puppeteer-core'
 
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
@@ -33,14 +33,18 @@ await new Promise((r) => setTimeout(r, 1500))
 await shot('02-explorer')
 
 // 逐个切换案例，给每个演示截图并记录 FPS
-const ids = ['hexgrid', 'relation-graph', 'sse-replay', 'showcase']
+const ids = ['hexgrid', 'relation-graph', 'sse-replay', 'agriculture-credit', 'showcase']
 for (const id of ids) {
   await page.evaluate((id) => {
-    const el = [...document.querySelectorAll('.case-row')].find((r) => r.textContent.includes({ hexgrid: '六边形', 'relation-graph': 'RelationGraph', 'sse-replay': 'SSE', showcase: '本站' }[id]))
+    const el = [...document.querySelectorAll('.case-row')].find((r) => r.textContent.includes({ hexgrid: '六边形', 'relation-graph': 'RelationGraph', 'sse-replay': 'SSE', 'agriculture-credit': '农业信贷', showcase: '本站' }[id]))
     el?.click()
   }, id)
   await new Promise((r) => setTimeout(r, 2500))
   await shot(`03-case-${id}`)
+  if (id === 'agriculture-credit') {
+    const demo = await page.$('.demo-frame')
+    await demo?.screenshot({ path: `${out}/03-demo-agriculture-full.png` })
+  }
 }
 const fps = await page.evaluate(() => document.querySelector('.fps')?.textContent)
 console.log('fps badge:', fps)
@@ -72,6 +76,11 @@ await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 })
 await page.goto(base, { waitUntil: 'networkidle0' })
 await new Promise((r) => setTimeout(r, 1500))
 await shot('09-mobile')
+await page.goto(base + '#/case/agriculture-credit', { waitUntil: 'networkidle0' })
+await new Promise((r) => setTimeout(r, 1200))
+await page.evaluate(() => document.querySelector('.demo-section')?.scrollIntoView())
+await new Promise((r) => setTimeout(r, 400))
+await shot('10-mobile-agriculture')
 
 console.log('\n--- console issues ---')
 console.log(logs.length ? [...new Set(logs)].join('\n') : 'none')

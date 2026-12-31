@@ -6,7 +6,7 @@
         <h2>案例探索器</h2>
       </div>
       <p class="dim head-desc">
-        左侧选择案例，中间查看详情，右侧实时演示。悬停案例或技术时，列表、技术矩阵、关系图与时间轴会同步高亮。
+        左侧选择案例，中间查看详情，下方实时演示。悬停案例或技术时，列表、技术矩阵、关系图与时间轴会同步高亮。
       </p>
     </div>
 
@@ -121,6 +121,7 @@ const demos = {
   HexGridDemo: defineAsyncComponent(() => import('@/demos/HexGridDemo.vue')),
   RelationGraphDemo: defineAsyncComponent(() => import('@/demos/RelationGraphDemo.vue')),
   SseReplayDemo: defineAsyncComponent(() => import('@/demos/SseReplayDemo.vue')),
+  AgricultureDemo: defineAsyncComponent(() => import('@/demos/AgricultureDemo.vue')),
 }
 
 const cur = computed(() => store.selectedCase)

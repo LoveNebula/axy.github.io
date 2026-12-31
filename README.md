@@ -2,7 +2,7 @@
 
 线上地址：<https://lovenebula.github.io/axy.github.io/>
 
-把做过的项目做成**可当场操作的案例**，而不是静态卡片墙。每个案例配一个真实运行的 Canvas / D3 演示，并且案例、技术、时间轴、关系图、搜索之间全部联动。
+把做过的项目做成**可当场操作的案例**，而不是静态卡片墙。每个案例配一个真实运行的 Canvas / D3 / SVG 演示，并且案例、技术、时间轴、关系图、搜索之间全部联动。
 
 ## 技术底座
 
@@ -33,6 +33,7 @@ npm run dev          # 开发服务器 http://localhost:9100/axy.github.io/
 npm run build        # 生产构建 → dist/spa
 npm run preview      # 在真实子路径 http://localhost:9101/axy.github.io/ 下预览构建产物
 npm run verify       # 联动回归断言（需先启动 dev/preview；浏览器路径可用 CHROME_PATH 覆盖）
+npm run icons        # 从 favicon.svg 重新生成 PNG 与 ICO 站点图标
 ```
 
 ## 目录结构
@@ -40,8 +41,8 @@ npm run verify       # 联动回归断言（需先启动 dev/preview；浏览器
 ```
 src/
   data/            案例 / 技术 / 阶段 的单一数据源
-    cases.js       5 个案例：兵棋推演、六边形引擎、RelationGraph、SSE 回放、本站
-    techs.js       19 项技术，按 5 个领域分组
+    cases.js       6 个案例：兵棋推演、六边形引擎、RelationGraph、SSE 回放、农业遥感、本站
+    techs.js       26 项技术，按 5 个领域分组
     phases.js      框架升级三阶段
   stores/
     index.js       Pinia 入口
@@ -52,11 +53,12 @@ src/
     battle.js      无头战斗规则：推演沙盘与 SSE 回放共用
     theme.js       从 CSS 令牌取色，画布随主题重绘
     useCanvas.js   DPR 适配、rAF、FPS 统计
-  demos/           四个可交互 Canvas 演示
+  demos/           五个可交互演示（Canvas / D3 / SVG）
   components/      Hero、KPI、案例探索器、技术树、技术矩阵、关系图、时间轴
   pages/           IndexPage / CasePage / ErrorNotFound
   layouts/         MainLayout（顶栏搜索、主题切换、页脚）
 scripts/preview.mjs  零依赖静态服务器，把 dist/spa 挂在 /axy.github.io/ 下
+scripts/generate-icons.mjs  从 SVG 源文件生成 favicon.ico 与各尺寸 PNG
 qa/                  基于 puppeteer-core 的联动回归与截图脚本（verify / shot / diag / live 线上冒烟）
 ```
 
@@ -64,7 +66,7 @@ qa/                  基于 puppeteer-core 的联动回归与截图脚本（veri
 
 | 联动 | 触发 | 响应 |
 | --- | --- | --- |
-| 案例 ↔ 详情 ↔ 演示 | 左侧选中案例 | 中间详情、右侧演示切换 |
+| 案例 ↔ 详情 ↔ 演示 | 左侧选中案例 | 中间详情、下方演示切换 |
 | 案例 ↔ 技术 | 悬停技术芯片 | 无关案例变暗；点击则过滤案例列表并同步矩阵高亮 |
 | 技术树 ↔ 矩阵 ↔ 案例 | 悬停 / 点击技术节点 | 同一份 `hoverTech / filterTech` 状态驱动三处 |
 | 案例 ↔ 关系图 | 点击图节点 | 选中案例；悬停节点显示共享技术数 |
@@ -72,7 +74,7 @@ qa/                  基于 puppeteer-core 的联动回归与截图脚本（veri
 | 全局搜索 | 顶栏输入 | 过滤案例列表 |
 | 演示 ↔ KPI | Canvas 演示运行 | 帧率与实时指标回写 Pinia |
 | 主题 ↔ 画布 | 明暗切换 | CSS 令牌变化 → 所有画布重绘 |
-| 演示内部 | 推演 / 回放 | 沙盘选单位看路径；回放里点击集群统计跳转案例 |
+| 演示内部 | 推演 / 回放 / 农业一张图 | 沙盘选单位看路径；农业项目、地块、预警与多期影像双向联动 |
 
 ## 部署
 
@@ -87,3 +89,4 @@ qa/                  基于 puppeteer-core 的联动回归与截图脚本（veri
 - 路由使用 hash 模式（`/#/case/xxx`），换取 GitHub Pages 上零配置的深链可访问；若要 history 模式需额外 404 回退。
 - 推演与回放用页内定时器模拟 SSE 与流控，不依赖后端；真要接入服务端时替换 `SseReplayDemo` 里的 `advance()` 数据源即可。
 - 关系图在 5000 节点时布局收敛后停止仿真，只在交互时重绘；拖动/缩放不会重启力导向。
+- 农业遥感案例依据真实项目代码整理，线上演示使用独立的模拟项目与预警数据，不请求内部接口，也不包含原项目环境配置。

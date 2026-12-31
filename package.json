@@ -11,6 +11,7 @@
     "build": "quasar build",
     "preview": "node scripts/preview.mjs",
     "verify": "node qa/verify.mjs",
+    "icons": "node scripts/generate-icons.mjs",
     "postinstall": "quasar prepare --silent"
   },
   "dependencies": {
