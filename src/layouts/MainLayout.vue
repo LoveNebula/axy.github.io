@@ -51,6 +51,8 @@
       <router-view />
     </q-page-container>
 
+    <MusicPlayer />
+
     <q-footer class="site-footer">
       <div class="footer-inner">
         <span>© 2026 爱星云 · 用 Quasar + Vue 3 构建</span>
@@ -66,6 +68,7 @@
 <script setup>
 import ContourCanvas from '@/components/ContourCanvas.vue'
 import SceneControls from '@/components/SceneControls.vue'
+import MusicPlayer from '@/components/MusicPlayer.vue'
 import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRouter } from 'vue-router'
@@ -84,7 +87,6 @@ const nav = [
   { id: 'about', icon: 'person', label: '关于我' },
   { id: 'tech', icon: 'layers', label: '技术栈' },
   { id: 'timeline', icon: 'timeline', label: '路线图' },
-  { id: 'news', icon: 'newspaper', label: '资讯' },
 ]
 
 function syncSection() {
