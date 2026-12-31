@@ -1,0 +1,82 @@
+/* app global css —— 设计令牌：所有 Canvas 演示与 Vue 组件共享同一套颜色 */
+
+:root {
+  --bg: #0b0d12;
+  --bg-soft: #12151d;
+  --card: #161a24;
+  --card-hover: #1b202c;
+  --border: #232936;
+  --border-soft: #1d2230;
+  --text: #e8ecf3;
+  --text-dim: #9aa3b5;
+  --text-faint: #6b7385;
+  --accent: #5b8cff;
+  --accent-2: #8b5cf6;
+  --accent-3: #22d3ee;
+  --grad: linear-gradient(120deg, #5b8cff 0%, #8b5cf6 50%, #22d3ee 100%);
+  --radius: 16px;
+  --shadow: 0 10px 40px -12px rgba(0, 0, 0, 0.6);
+  --grid-line: rgba(255, 255, 255, 0.025);
+}
+
+body.body--light {
+  --bg: #f5f7fb;
+  --bg-soft: #eef1f7;
+  --card: #ffffff;
+  --card-hover: #f3f6ff;
+  --border: #dfe4ee;
+  --border-soft: #e8ecf4;
+  --text: #111827;
+  --text-dim: #4b5563;
+  --text-faint: #6b7280;
+  --shadow: 0 10px 30px -14px rgba(20, 30, 60, 0.25);
+  --grid-line: rgba(0, 0, 0, 0.035);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.text-grad {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+.mono { font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace; }
+
+.surf {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.dim { color: var(--text-dim); }
+.faint { color: var(--text-faint); }
+
+/* 可交互元素的统一“联动高亮”：由 store 的 focus 状态驱动 */
+.lk {
+  transition: opacity .25s ease, transform .2s ease, box-shadow .25s ease, border-color .25s ease;
+}
+.lk.is-dim { opacity: .28; }
+.lk.is-hot { border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent) inset; }
+
+/* 细滚动条 */
+.thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.thin-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.thin-scroll::-webkit-scrollbar-track { background: transparent; }
+
+canvas { display: block; }
