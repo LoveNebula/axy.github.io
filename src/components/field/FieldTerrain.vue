@@ -9,7 +9,7 @@
     </div>
     <div v-if="opened" class="layers" @click.stop>
       <header>图层管理<button aria-label="关闭图层" @click="opened=false">✕</button></header>
-      <div v-if="!ready" class="notice">{{ connecting?'正在连接基地服务…':'当前使用本地 DEM。请确认 1188 原平台已启动。' }}<button v-if="!connecting" @click="connectBase">重新连接</button></div>
+      <div v-if="!ready" class="notice">{{ connecting?'正在准备在线图层…':'正在初始化图层…' }}</div>
       <template v-else>
         <div class="sources">
           <button :class="{selected:options.real}" @click="options.real=true">在线图层</button>
@@ -36,6 +36,7 @@
 import { inject, reactive, onMounted, onBeforeUnmount, ref, watch, computed } from 'vue'
 import {drawContours} from '@/lib/contours'
 import { loadCesium } from '@/lib/monitor/cesium'
+import { FIELD_LAYER_URLS } from '@/lib/fieldLayers'
 const props=defineProps({analysis:Object,grid:Object, samples:Array, point:Object, pending:Object, texture:Object, cleared:Boolean, mode:String})
 const emit=defineEmits(['pick','fallback','actual','move','ready','overview'])
 const host=ref(null), status=ref('正在构建实习区高程网格…')
@@ -79,28 +80,21 @@ function renderOverlay(){
 function world(p,offset=0){
   return C.Cartesian3.fromDegrees(p.lon,p.lat,height(p.values[0])+offset)
 }
-// Only read service addresses from the user's local platform. Never bundle its tokens.
-async function connectBase(){
+// 在线图层地址直接内置（来自原项目 LayerConfig），不再依赖本地 1188 端口中转。
+// 部署到 GitHub Pages 后同样可用。若某项地址缺省则标记「缺少配置」。
+function connectBase(){
   if(connecting.value||ready.value)return
-  const host=location.hostname
-  if(!/^(localhost|127[.]0[.]0[.]1|10[.]|192[.]168[.]|172[.](1[6-9]|2[0-9]|3[01])[.])/.test(host))return
   connecting.value=true
   try{
-    const response=await fetch('http://'+host+':1188/static/AppConfig/config/LayerConfig.js',{signal:AbortSignal.timeout(5000)})
-    if(!response.ok||disposed)return
-    const config=await response.text()
-    const services=config.match(/https?:\/\/[^"'\s\x60]+/g)||[]
-    urls.img=services.find(u=>u.includes('/img_w/wmts'))
-    urls.cva=services.find(u=>u.includes('/cva_w/wmts'))
-    urls.site=services.find(u=>u.includes('/3data/Image/'))
-    urls.dem=services.find(u=>u.includes('/3data/terrain/'))
-    urls.model=services.find(u=>u.endsWith('/tileset.json'))
-    if(disposed||!Object.values(urls).some(Boolean))return
-    for(const {id} of entries)if(!urls[id])states[id]='缺少配置'
+    for(const {id} of entries){
+      urls[id]=FIELD_LAYER_URLS[id]||''
+      if(!urls[id])states[id]='缺少配置'
+    }
+    if(disposed)return
     ellipsoid=new C.EllipsoidTerrainProvider()
     ready.value=true
     applyLayers()
-  }catch{ /* Keep the local mesh when the field server is unavailable. */ }
+  }catch{ /* Keep the local mesh when Cesium terrain is unavailable. */ }
   finally{connecting.value=false}
 }
 async function loadLayer(id){
@@ -111,9 +105,8 @@ async function loadLayer(id){
     if(id==='dem')source=await C.CesiumTerrainProvider.fromUrl(urls.dem+'/')
     else if(id==='model')source=await C.Cesium3DTileset.fromUrl(urls.model,{maximumScreenSpaceError:12,cacheBytes:128*1024*1024})
     else if(id==='site')source=await C.TileMapServiceImageryProvider.fromUrl(urls.site+'/')
-    else source=new C.WebMapTileServiceImageryProvider({
-      url:urls[id],layer:id,style:'default',format:'tiles',tileMatrixSetID:'w',
-      subdomains:['0','1','2','3','4','5','6','7'],maximumLevel:18
+    else source=new C.UrlTemplateImageryProvider({
+      url:urls[id],subdomains:['0','1','2','3','4','5','6','7'],maximumLevel:18
     })
     if(disposed){source.destroy?.();return}
     if(id==='model')layers.model=viewer.scene.primitives.add(source)
