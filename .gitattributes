@@ -9,3 +9,6 @@ dist/** linguist-generated=true
 .quasar/** linguist-generated=true
 public/cesium/** linguist-vendored=true
 public/construction/*.tif binary
+public/field/** linguist-detectable=false
+public/field/**/*.tif binary
+public/field/*.tif binary

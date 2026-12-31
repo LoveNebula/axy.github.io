@@ -1,7 +1,7 @@
 const routes = [
   { path: '/lab', redirect: '/lab/graph' },
   {
-    path: '/lab/:id(graph|hexgrid|wargame|sse|gis|canvas)',
+    path: '/lab/:id(graph|hexgrid|wargame|sse|gis|field|canvas)',
     name: 'lab',
     component: () => import('@/pages/LabPage.vue'),
   },

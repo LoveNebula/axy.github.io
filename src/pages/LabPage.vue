@@ -22,7 +22,7 @@
             <q-btn flat dense icon="restart_alt" label="重置" color="primary" @click="reset" />
             <q-btn flat round dense icon="close" aria-label="收起参数" @click="drawer = false" />
           </div>
-          <div v-for="(field, key) in lab.fields" :key="id + key" class="field">
+          <div v-for="(field, key) in lab.fields" v-show="!field.mode || field.mode===settings.mode" :key="id + key" class="field">
             <q-toggle v-if="typeof field.initial === 'boolean'" v-model="settings[key]" :label="field.label" left-label class="full-width justify-between" />
             <q-select v-else-if="field.options" v-model="settings[key]" dense outlined emit-value map-options :label="field.label" :options="choices(field)" />
             <template v-else>
@@ -132,12 +132,14 @@ function log(text) {
 }
 function reset() {
   settings.value = Object.fromEntries(Object.entries(lab.value.fields).map(([key, f]) => [key, f.initial]))
+  if(id.value==='field' && route.query.tool==='roam')settings.value.mode='roam'
   revision.value++
   log('已加载默认参数 · ' + lab.value.title)
 }
 function choices(f) {
   return Object.entries(f.options).map(([key, label]) => ({ label, value: typeof f.initial === 'number' ? Number(key) : key }))
 }
+watch(()=>route.query.tool,tool=>{if(id.value==='field')settings.value.mode=tool==='roam'?'roam':'contour'})
 watch(id, () => {
   logs.value = []
   samples.value = []
@@ -151,14 +153,15 @@ watch(() => ({ ...settings.value }), (next, prev) => {
     if (prev[key] !== value) log(lab.value.fields[key].label + ' → ' + (lab.value.fields[key].options?.[value] ?? value))
   }
 })
-const sources = import.meta.glob(['../lib/graph.worker.js','../lib/hex.js','../lib/battle.js','../demos/SseReplayDemo.vue','../demos/ParticleDemo.vue','../components/MonitorGlobe.vue'], { query: '?raw', import: 'default' })
+const sources = import.meta.glob(['../lib/graph.worker.js','../lib/hex.js','../lib/battle.js','../lib/replay.js','../lib/itinerary.js','../components/field/FieldRoam.vue','../lib/contours.js','../lib/field.js','../components/field/Transect.vue','../components/field/FieldTerrain.vue','../demos/ParticleDemo.vue','../components/MonitorGlobe.vue'], { query: '?raw', import: 'default' })
 watch([tab, id], async (_, __, cleanup) => {
   if (tab.value !== 'source') return
   let stale = false
   cleanup(() => { stale = true })
   source.value = '正在加载…'
   try {
-    const text = await sources['../' + lab.value.source]()
+    const files = id.value === 'field' ? ['lib/itinerary.js','components/field/FieldRoam.vue',lab.value.source,'components/field/Transect.vue','lib/field.js','components/field/FieldTerrain.vue'] : [lab.value.source]
+    const text = (await Promise.all(files.map(async f => (files.length>1?'// src/'+f+'\n':'') + await sources['../'+f]()))).join('\n\n')
     if (!stale) source.value = text
   } catch {
     if (!stale) source.value = '源码加载失败，请重新打开此标签。'

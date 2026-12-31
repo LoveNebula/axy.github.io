@@ -20,5 +20,5 @@ qa/out/
 
 # WorkBuddy 本地记忆与工作数据
 .workbuddy/
-
+.docs/
 /public/cesium/

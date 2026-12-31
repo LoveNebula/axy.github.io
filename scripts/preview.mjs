@@ -1,3 +1,4 @@
+import { stream } from './replay.mjs'
 // 本地预览生产构建：把 dist/spa 挂在 GitHub Pages 的真实子路径 /axy.github.io/ 下，
 // 用来验证 publicPath 与 hash 路由在部署环境是否一致。零依赖，仅用 Node 内置模块。
 import { createServer } from 'node:http'
@@ -16,6 +17,7 @@ const MIME = {
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost')
+    if (url.pathname === BASE + 'replay.events') return stream(req, res)
     if (!url.pathname.startsWith(BASE)) {
       res.writeHead(302, { location: BASE }); return res.end()
     }

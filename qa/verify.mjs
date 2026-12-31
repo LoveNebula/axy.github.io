@@ -33,7 +33,7 @@ check('首页渲染', await page.evaluate(() => !!document.querySelector('#explo
 
 await page.click('.graph-card [aria-label="下一张"]')
 await page.waitForSelector('.graph-card .q-linear-progress')
-check('轮播显示全部案例的技术覆盖', await page.$$eval('.graph-card .q-linear-progress', nodes => nodes.length === 6))
+check('轮播显示全部案例的技术覆盖', await page.$$eval('.graph-card .q-linear-progress', nodes => nodes.length === 7))
 await page.click('.graph-card [aria-label="上一张"]')
 await page.waitForSelector('.case-graph')
 
@@ -74,7 +74,7 @@ const filtered = await page.evaluate(() => ({
 check('联动·点击技术过滤案例并同步矩阵高亮', filtered.visible === 2 && filtered.hotRow === 1, JSON.stringify(filtered))
 await page.evaluate(() => document.querySelector('.filter-chip .q-chip__icon--remove')?.click())
 await sleep(300)
-check('联动·移除过滤后恢复全部案例', await page.evaluate(() => [...document.querySelectorAll('.case-row')].filter((r) => !r.classList.contains('hidden')).length === 6))
+check('联动·移除过滤后恢复全部案例', await page.evaluate(() => [...document.querySelectorAll('.case-row')].filter((r) => !r.classList.contains('hidden')).length === 7))
 
 // 5. 联动四：时间轴阶段 → 案例高亮
 await page.evaluate(() => document.querySelectorAll('.phase-card')[2]?.click())
@@ -83,7 +83,7 @@ const phaseDim = await page.evaluate(() => ({
   dim: [...document.querySelectorAll('.case-row')].filter((r) => r.classList.contains('is-dim')).length,
   badge: document.querySelector('.link-badge')?.textContent.trim() || '',
 }))
-check('联动·选择阶段后无关案例变暗并显示联动计数', phaseDim.dim === 3 && phaseDim.badge.includes('联动'), JSON.stringify(phaseDim))
+check('联动·选择阶段后无关案例变暗并显示联动计数', phaseDim.dim === 4 && phaseDim.badge.includes('联动'), JSON.stringify(phaseDim))
 await page.evaluate(() => document.querySelectorAll('.phase-card')[2]?.click())
 
 // 6. 联动五：搜索
@@ -94,7 +94,7 @@ await page.evaluate(() => {
   input.dispatchEvent(new Event('input', { bubbles: true }))
 })
 await sleep(500)
-check('联动·搜索过滤案例', await page.evaluate(() => [...document.querySelectorAll('.case-row')].filter((r) => !r.classList.contains('hidden')).length === 3))
+check('联动·搜索过滤案例', await page.evaluate(() => [...document.querySelectorAll('.case-row')].filter((r) => !r.classList.contains('hidden')).length === 4))
 await page.evaluate(() => {
   const input = document.querySelector('.search input')
   const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set

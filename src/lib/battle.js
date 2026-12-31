@@ -1,5 +1,5 @@
 // 无头战斗规则（纯函数）：推演沙盘实时调用，SSE 回放则用它预先“录制”一场战斗再流式推送。
-import { cellAt, distance, findPath, neighbors, TERRAIN } from './hex'
+import { cellAt, distance, findPath, neighbors, TERRAIN } from './hex.js'
 
 export const UNIT_TYPES = {
   infantry:   { name: '步兵', atk: 18, hp: 100, range: 1, every: 2, cooldown: 3 },
@@ -34,7 +34,7 @@ export function isFree(cells, units, unit, h) {
 }
 
 /** 推进一步，返回本步产生的事件（含 tick、side、type、text、坐标） */
-export function stepBattle(cells, battle) {
+export function stepBattle(cells, battle, random = Math.random) {
   const t = ++battle.tick
   const events = []
   const alive = battle.units.filter((u) => u.hp > 0)
@@ -47,7 +47,7 @@ export function stepBattle(cells, battle) {
         u.lastFire = t
         const cell = cellAt(cells, target)
         const defense = cell.terrain === TERRAIN.FOREST ? 0.75 : cell.terrain === TERRAIN.HILL ? 0.85 : 1
-        const dmg = Math.round(u.atk * (0.6 + Math.random() * 0.5) * defense)
+        const dmg = Math.round(u.atk * (0.6 + random() * 0.5) * defense)
         target.hp -= dmg
         events.push({ tick: t, side: u.side, type: 'attack', text: `${u.name} 对 ${target.name} 造成 ${dmg} 伤害`, q: u.q, r: u.r, target: { q: target.q, r: target.r } })
         if (target.hp <= 0) events.push({ tick: t, side: u.side, type: 'destroy', text: `${target.name} 被摧毁`, q: target.q, r: target.r })
@@ -81,15 +81,21 @@ export const verdictOf = (battle) => {
 }
 
 /** 录制一场战斗为若干切片：每 sliceTicks 步聚合为一个切片，并附带该切片末的单位快照 */
-export function recordBattle(cells, cols, steps, sliceTicks) {
+export function recordBattle(cells, cols, steps, sliceTicks, random = Math.random) {
   const battle = createBattle(cells, cols)
   const slices = []
   let cur = []
   const snapshot = () => battle.units.map((u) => ({ q: u.q, r: u.r, hp: u.hp, maxHp: u.maxHp, side: u.side, type: u.type, id: u.id }))
+  // Recording IDs are local to the session, independent of previous live battles.
+  battle.units.forEach((u, index) => {
+    u.id = index + 1
+    u.name = UNIT_TYPES[u.type].name + '-' + u.id
+  })
+  const initial = snapshot()
   for (let i = 1; i <= steps; i++) {
-    cur.push(...stepBattle(cells, battle))
+    cur.push(...stepBattle(cells, battle, random))
     if (i % sliceTicks === 0) { slices.push({ index: slices.length, tick: battle.tick, events: cur, units: snapshot() }); cur = [] }
   }
   if (cur.length) slices.push({ index: slices.length, tick: battle.tick, events: cur, units: snapshot() })
-  return { slices, battle }
+  return { initial, slices, battle }
 }

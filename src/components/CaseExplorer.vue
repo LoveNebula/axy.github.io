@@ -132,12 +132,13 @@ import { techs, techCategories } from '@/data/techs'
 
 const demoArea = ref(null)
 const store = useLinkStore()
-const icons = { wargame: 'flag', hexgrid: 'hexagon', 'relation-graph': 'hub', 'sse-replay': 'replay', 'remote-sensing': 'satellite_alt', showcase: 'web' }
+const icons = { field: 'terrain', wargame: 'flag', hexgrid: 'hexagon', 'relation-graph': 'hub', 'sse-replay': 'replay', 'remote-sensing': 'satellite_alt', showcase: 'web' }
 const demos = {
   WargameDemo: defineAsyncComponent(() => import('@/demos/WargameDemo.vue')),
   HexGridDemo: defineAsyncComponent(() => import('@/demos/HexGridDemo.vue')),
   RelationGraphDemo: defineAsyncComponent(() => import('@/demos/RelationGraphDemo.vue')),
   SseReplayDemo: defineAsyncComponent(() => import('@/demos/SseReplayDemo.vue')),
+  FieldDemo: defineAsyncComponent(() => import('@/demos/FieldDemo.vue')),
   RemoteSensingDemo: defineAsyncComponent(() => import('@/demos/RemoteSensingDemo.vue')),
 }
 

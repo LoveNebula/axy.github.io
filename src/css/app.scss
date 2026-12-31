@@ -105,3 +105,18 @@ section[id], #hero, .demo-col { scroll-margin-top: 64px; }
   html { scroll-behavior: auto; }
   .hero .badge .dot { animation: none; }
 }
+
+@media(max-width:700px){
+  .demo-frame .demo-head{padding:12px;gap:10px}
+  .demo-frame .demo-tools{width:100%;justify-content:flex-start;gap:8px}
+  .demo-frame .demo-tools,.demo-frame .demo-tools>*,.demo-frame .demo-body,.demo-frame .demo-foot>*{min-width:0;max-width:100%}
+  .demo-frame .demo-tools .q-btn,.demo-frame .demo-tools .q-toggle,.demo-frame .demo-body button{min-height:38px}
+  .demo-frame .demo-tools .q-btn-group{flex-wrap:wrap}
+  .demo-frame .demo-foot{padding:10px 12px;overflow-wrap:anywhere}
+  .demo-frame .demo-title{white-space:normal}
+  .lab .q-toolbar,.q-header .q-toolbar{padding-top:env(safe-area-inset-top)}
+  .lab .workspace,.case-page{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  .q-drawer .q-field input,.q-dialog textarea{font-size:16px}
+  .lab .q-toolbar .q-btn,.case-page .q-btn{min-height:40px}
+  .lab .q-tab{min-height:44px}
+}

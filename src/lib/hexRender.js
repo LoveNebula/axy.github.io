@@ -35,11 +35,14 @@ export function eventToHex(e, canvas, view, flat) {
  */
 export function drawMap(ctx, w, h, cells, opts) {
   const { size = 18, flat = false, ox = 0, oy = 0, pal, hover = null, path = [], range = [], units = [], showCoords = false } = opts
-  ctx.fillStyle = pal.bg
-  ctx.fillRect(0, 0, w, h)
+  if (opts.overlay) ctx.clearRect(0, 0, w, h)
+  else {
+    ctx.fillStyle = pal.bg
+    ctx.fillRect(0, 0, w, h)
+  }
 
   // 格子
-  for (const cell of cells.values()) {
+  if (!opts.overlay) for (const cell of cells.values()) {
     const p = hexToPixel(cell, size, flat)
     const x = p.x + ox, y = p.y + oy
     if (x < -size * 2 || y < -size * 2 || x > w + size * 2 || y > h + size * 2) continue
@@ -133,7 +136,7 @@ export function drawMap(ctx, w, h, cells, opts) {
   }
 
   // 坐标标签（缩放足够时才显示，LOD）
-  if (showCoords) {
+  if (showCoords && !opts.overlay) {
     ctx.fillStyle = alpha(pal.faint, 0.8)
     ctx.font = '9px monospace'
     ctx.textAlign = 'center'

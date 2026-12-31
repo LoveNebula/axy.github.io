@@ -12,13 +12,13 @@
       <q-toggle v-model="barrier" dense size="sm" label="全员同步" />
       <q-toggle v-model="slowC" dense size="sm" label="慢客户端 C" />
       <q-toggle v-model="jitter" dense size="sm" label="网络抖动" />
-      <q-btn dense flat size="sm" icon="restart_alt" @click="reset"><q-tooltip>重新回放</q-tooltip></q-btn>
+      <q-btn dense flat size="sm" icon="restart_alt" @click="reset(); running = true"><q-tooltip>重新回放</q-tooltip></q-btn>
     </template>
 
     <div class="sse">
       <!-- 服务端 -->
       <section class="seg-col server">
-        <div class="col-h">服务端 · 分片推送 <span class="mono faint">{{ slices.length }} 切片</span></div>
+        <div class="col-h">模拟分发 · 分片推送 <span class="mono faint">{{ slices.length }} 切片</span></div>
         <div class="server-bar">
           <div v-for="s in slices" :key="s.index" class="seg" :class="{ done: maxCursor > s.index }" />
         </div>
@@ -47,7 +47,7 @@
             </div>
           </div>
         </div>
-        <div class="faint chan-note">切片经通道延迟后进入客户端缓冲区；缓冲越线 → 回发流控信令</div>
+        <div class="faint chan-note">模拟分发 · 在途与缓冲合计达到高水位时暂停</div>
       </section>
 
       <!-- 客户端 -->
@@ -65,7 +65,7 @@
             <div class="mark lwm" :style="{ left: (lowWater / HWM_MAX * 100) + '%' }"><span>LWM</span></div>
           </div>
           <div class="c-bot mono">
-            <span>缓冲 {{ c.buffer.length }}</span>
+            <span>缓冲 {{ c.buffer.length }} · 在途 {{ c.inflight.length }}</span>
             <span>已应用 #{{ c.applied }}</span>
             <span v-if="c.applied - anchor > 0" class="ahead">领先 {{ c.applied - anchor }}</span>
           </div>
@@ -75,13 +75,28 @@
 
     <!-- 回放画面：客户端 A -->
     <div class="replay">
+      <div class="transport">
+        <q-btn dense flat no-caps :label="live ? '切回离线' : '连接本地 SSE'" @click="toggleSource" />
+        <span>{{ status }} · {{ slices.length }}/120</span>
+        <q-btn dense flat :icon="running ? 'pause' : 'play_arrow'" aria-label="播放或暂停" @click="if (anchor === 120) reset(); running = !running" />
+        <q-btn dense flat icon="skip_previous" aria-label="上一片" @click="seek(clientA.applied-1)" />
+        <q-btn dense flat icon="skip_next" aria-label="下一片" @click="seek(clientA.applied+1)" />
+        <q-btn-toggle dense flat v-model="speed" :options="[0.5,1,2,4].map(value => ({ value, label: value+'×' }))" />
+        <q-btn dense flat label="注入丢片与重复包" :disable="clientA.applied + 2 > slices.length" @click="injectFault" />
+        <q-btn dense flat label="注入状态偏差" :disable="!clientA.applied" @click="running = false; verifyFrame(clientA.applied-1, true)" />
+        <span class="anchor">{{ audit }}</span>
+        <q-toggle dense v-model="tracks" label="Leaflet 航迹" />
+      </div>
+      <q-slider :model-value="clientA.applied" :min="0" :max="Math.max(1,slices.length)" label @update:model-value="seek" />
+      <div class="transport mono">超时补发 {{ model.repairs }} · 乱序观测 {{ model.reordered }} · 去重 {{ model.duplicates }} · 同步偏差 {{ spread }} 片 · 增量编码节省 {{ saving }}% 字节（离线样本）</div>
       <div class="replay-head">
         <span class="faint">客户端 A 回放画面</span>
         <span class="mono">切片 #{{ clientA.applied }} · 推演步 T{{ currentSlice?.tick ?? 0 }}</span>
         <q-linear-progress :value="slices.length ? clientA.applied / slices.length : 0" color="accent" size="4px" style="width: 220px" />
       </div>
       <div class="replay-body">
-        <canvas ref="canvas" />
+        <canvas v-show="!tracks" ref="canvas" />
+        <ReplayTracks v-if="tracks" :frames="slices" :initial="recording.initial" :index="clientA.applied" />
         <div class="flash mono thin-scroll">
           <div v-for="ev in recentEvents" :key="ev.id" class="ev" :class="ev.side">T{{ ev.tick }} {{ ev.text }}</div>
         </div>
@@ -107,13 +122,14 @@
 
 <script setup>
 import { param } from '@/lib/lab'
-import { computed, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import DemoFrame from '@/components/DemoFrame.vue'
 import { useCanvas } from '@/lib/useCanvas'
 import { buildGrid, hexToPixel } from '@/lib/hex'
 import { drawMap, fitGrid } from '@/lib/hexRender'
 import { palette, alpha } from '@/lib/theme'
-import { recordBattle } from '@/lib/battle'
+import { fixture, encode, decode, restoreFrame, advanceQueues } from '@/lib/replay'
+import ReplayTracks from '@/components/ReplayTracks.vue'
 
 const COLS = 26
 const ROWS = 15
@@ -121,7 +137,18 @@ const HWM_MAX = 12
 const SYNC_TOLERANCE = 2
 
 const cells = shallowRef(buildGrid(COLS, ROWS, false, 11))
-const recording = shallowRef({ slices: [] })
+const local = fixture()
+const frames = encode(local)
+const recording = shallowRef({ initial: local.initial, slices: local.slices })
+let archive = frames
+const audit = ref('等待校验')
+const tracks = ref(false)
+const live = ref(false)
+const status = ref('离线录制')
+const speed = ref(1)
+const bytes = value => new TextEncoder().encode(JSON.stringify(value)).length
+const saving = 100 - Math.round(bytes(frames) * 100 / bytes(local.slices))
+let stream
 const slices = computed(() => recording.value.slices)
 
 // ---- 可调参数 ----
@@ -140,10 +167,10 @@ function makeClients() {
   return [
     { id: 'A', rate: rateA.value, latency: 60, cursor: 0, applied: 0, buffer: [], inflight: [], acc: 0, paused: false, signal: '', signalT: 0, state: 'run' },
     { id: 'B', rate: 9, latency: 120, cursor: 0, applied: 0, buffer: [], inflight: [], acc: 0, paused: false, signal: '', signalT: 0, state: 'run' },
-    { id: 'C', rate: 2.2, latency: 220, cursor: 0, applied: 0, buffer: [], inflight: [], acc: 0, paused: false, signal: '', signalT: 0, state: 'run' },
+    { id: 'C', rate: slowC.value ? 2.2 : 9, latency: 220, cursor: 0, applied: 0, buffer: [], inflight: [], acc: 0, paused: false, signal: '', signalT: 0, state: 'run' },
   ]
 }
-const model = reactive({ clients: makeClients(), serverAcc: 0, clock: 0, pauseCount: 0, resumeCount: 0 })
+const model = reactive({ clients: makeClients(), repairs: 0, reordered: 0, duplicates: 0, serverAcc: 0, clock: 0, pauseCount: 0, resumeCount: 0 })
 const pauseCount = computed(() => model.pauseCount)
 const resumeCount = computed(() => model.resumeCount)
 const clientA = computed(() => model.clients[0])
@@ -153,7 +180,7 @@ const anchor = computed(() => Math.min(...model.clients.map((c) => c.applied)))
 const maxCursor = computed(() => Math.max(...model.clients.map((c) => c.cursor)))
 const spread = computed(() => Math.max(...model.clients.map((c) => c.applied)) - anchor.value)
 const synced = computed(() => spread.value <= SYNC_TOLERANCE)
-const serverDone = computed(() => model.clients.every((c) => c.cursor >= slices.value.length))
+const serverDone = computed(() => model.clients.every((c) => c.cursor >= 120))
 const currentSlice = computed(() => slices.value[clientA.value.applied - 1] || null)
 const recentEvents = shallowRef([])
 let evId = 0
@@ -161,6 +188,9 @@ const view = { size: 18, ox: 0, oy: 0 }
 const flash = { tick: 0, events: [] }
 
 function reset() {
+  audit.value = '等待校验'
+  flash.events = []
+  model.repairs = model.reordered = model.duplicates = 0
   model.clients = makeClients()
   model.serverAcc = 0
   model.clock = 0
@@ -168,11 +198,12 @@ function reset() {
   model.resumeCount = 0
   recentEvents.value = []
 }
-watch([slowC, jitter], () => reset())
+watch(slowC, slow => { model.clients[2].rate = slow ? 2.2 : 9 })
 watch(rateA, (v) => { model.clients[0].rate = v })
 
 function stateLabel(c) {
-  if (c.applied >= slices.value.length) return '回放完成'
+  if (c.applied >= 120) return '回放完成'
+  if (c.wait) return '等待补片'
   if (c.paused) return '已请求暂停'
   if (!c.buffer.length) return '等待切片'
   return '消费中'
@@ -180,58 +211,98 @@ function stateLabel(c) {
 
 const latencyOf = (c) => (jitter.value ? c.latency * (0.5 + Math.random() * 2) : c.latency)
 
-/** 推进流模型一帧 */
+function injectFault() {
+  const c = clientA.value
+  if (c.applied + 2 > slices.value.length) return
+  const next = c.applied + 1
+  c.cursor = Math.max(c.cursor, next + 1)
+  c.buffer = c.buffer.filter(i => i > next)
+  c.inflight = c.inflight.filter(p => p.slice > next)
+  for (const dur of [60, 90]) c.inflight.push({ t: 0, dur, slice: next })
+  running.value = true
+}
+
+function verifyFrame(index, corrupt = false) {
+  if (index < 0) return
+  const expected = restoreFrame(archive, index)
+  const cached = slices.value[index]
+  if (corrupt) cached.units = cached.units.map((u,i) => i ? u : { ...u, hp: u.hp + 1 })
+  if (JSON.stringify(expected.units) !== JSON.stringify(cached.units)) {
+    const repaired = slices.value.slice()
+    repaired[index] = expected
+    recording.value = { ...recording.value, slices: repaired }
+    audit.value = '#' + (index+1) + ' 状态偏差已修复 · 从关键帧 #' + (index-index%10+1) + ' 重建'
+  } else audit.value = '#' + (index+1) + ' 重建一致'
+}
+
+function seek(n) {
+  running.value = false
+  reset()
+  const index = Math.max(0, Math.min(n, slices.value.length))
+  verifyFrame(index - 1)
+  for (const c of clients.value) c.cursor = c.applied = index
+  recentEvents.value = slices.value.slice(0,index).flatMap(s => s.events).slice(-40).reverse()
+    .map(e => ({ ...e, id: ++evId }))
+}
+
+function toggleSource() {
+  stream?.close()
+  stream = null
+  reset()
+  live.value = !live.value
+  archive = live.value ? [] : frames
+  recording.value = { initial: local.initial, slices: live.value ? [] : local.slices }
+  status.value = live.value ? '连接中' : '离线录制'
+  if (!live.value) return
+  const source = stream = new EventSource(new URL('replay.events', document.baseURI))
+  source.addEventListener('init', e => {
+    if (stream === source) recording.value = { initial: JSON.parse(e.data), slices: [] }
+  })
+  source.onmessage = e => {
+    if (stream !== source || !live.value) return
+    const frame = JSON.parse(e.data)
+    if (frame.index < slices.value.length) return
+    if (frame.index !== slices.value.length) {
+      source.close()
+      status.value = '缺片，切回离线后重连'
+      return
+    }
+    archive.push(frame)
+    const slice = decode(slices.value.at(-1)?.units, frame)
+    recording.value = { initial: recording.value.initial, slices: [...slices.value, slice] }
+    status.value = 'SSE 接收中'
+    if (slices.value.length === 120) {
+      source.close()
+      status.value = 'SSE 接收完成'
+    }
+  }
+  source.onerror = () => {
+    if (stream === source && live.value) status.value = source.readyState === 2 ? '请使用 npm run preview' : '断线重连中'
+  }
+}
+onBeforeUnmount(() => stream?.close())
+
 function advance(dt) {
-  const total = slices.value.length
-  const clients = model.clients
-  // 1) 服务端时钟：每 sliceMs 向未暂停的客户端推送最多 batch 个切片（受全员同步屏障约束）
   model.serverAcc += dt
-  const period = sliceMs.value
-  while (model.serverAcc >= period) {
-    model.serverAcc -= period
-    for (const c of clients) {
-      if (c.paused || c.cursor >= total) continue
-      if (barrier.value) {
-        // 屏障：任何客户端不得领先最慢者超过容差，保证全员切片索引同步
-        const minApplied = Math.min(...clients.map((o) => o.applied))
-        if (c.cursor >= minApplied + SYNC_TOLERANCE + highWater.value) continue
-      }
-      for (let i = 0; i < batch.value && c.cursor < total; i++) {
-        c.inflight.push({ t: 0, dur: latencyOf(c), slice: c.cursor++ })
-      }
+  while (model.serverAcc >= sliceMs.value) {
+    model.serverAcc -= sliceMs.value
+    for (const c of clients.value) {
+      if (c.paused) continue
+      const end = Math.min(slices.value.length, c.cursor + batch.value, c.applied + highWater.value)
+      while (c.cursor < end) c.inflight.push({ t: 0, dur: latencyOf(c), slice: c.cursor++ })
     }
   }
-  // 2) 传输中：切片经过延迟后进入客户端缓冲区
-  for (const c of clients) {
-    for (const p of c.inflight) p.t += dt / p.dur
-    const arrived = c.inflight.filter((p) => p.t >= 1)
-    c.inflight = c.inflight.filter((p) => p.t < 1)
-    c.buffer.push(...arrived.map((p) => p.slice))
-  }
-  // 3) 客户端按自身处理速度消费切片
-  for (const c of clients) {
-    c.acc += (c.rate * dt) / 1000
-    while (c.acc >= 1 && c.buffer.length) {
-      c.acc -= 1
-      const idx = c.buffer.shift()
-      c.applied = idx + 1
-      if (c.id === 'A') {
-        const s = slices.value[idx]
-        if (s.events.length) {
-          flash.tick = 0
-          flash.events = s.events
-          recentEvents.value = [...s.events.map((e) => ({ ...e, id: ++evId })), ...recentEvents.value].slice(0, 40)
-        }
-      }
-    }
-    // 4) 双向流控：高水位 → 发送暂停；低水位 → 发送恢复
-    if (!c.paused && c.buffer.length >= highWater.value) { c.paused = true; c.signal = 'pause'; c.signalT = 0; model.pauseCount++ }
-    else if (c.paused && c.buffer.length <= lowWater.value) { c.paused = false; c.signal = 'resume'; c.signalT = 0; model.resumeCount++ }
-    if (c.signalT < 1) c.signalT = Math.min(1, c.signalT + dt / 600)
-    else c.signal = ''
-    c.state = c.buffer.length ? 'run' : 'wait'
-  }
+  advanceQueues(clients.value, dt, highWater.value, barrier.value ? SYNC_TOLERANCE : Infinity, (id, idx) => {
+    if (id !== 'A') return
+    verifyFrame(idx)
+    const events = slices.value[idx].events
+    if (!events.length) return
+    flash.tick = 0
+    flash.events = events
+    recentEvents.value = [...events.slice().reverse().map(e => ({ ...e, id: ++evId })), ...recentEvents.value].slice(0,40)
+  }, model)
   flash.tick += dt
+  if (anchor.value === 120) running.value = false
 }
 
 const canvas = ref(null)
@@ -242,10 +313,10 @@ const { fps } = useCanvas(canvas, {
     const dt = Math.min(50, t - (advance.lastT || t))
     advance.lastT = t
     Object.assign(view, fitGrid(w, h, cells.value, false))
-    if (running.value) advance(dt)
+    if (running.value) advance(dt * speed.value)
     const s = currentSlice.value
     drawMap(ctx, w, h, cells.value, {
-      ...view, flat: false, pal: palette(), hover: null, path: [], range: [], units: s ? s.units : [],
+      ...view, flat: false, pal: palette(), hover: null, path: [], range: [], units: s ? s.units : recording.value.initial,
     })
     // 新到切片的交火闪烁
     if (s && flash.events.length && flash.tick < 600) {
@@ -265,9 +336,7 @@ const { fps } = useCanvas(canvas, {
   },
 })
 
-onMounted(() => {
-  recording.value = recordBattle(cells.value, COLS, 360, 3)
-})
+
 </script>
 
 <style scoped lang="scss">
@@ -309,7 +378,8 @@ onMounted(() => {
 .c-bot { display: flex; gap: 10px; font-size: 10px; color: var(--text-dim); }
 .ahead { color: var(--warning); }
 .replay { padding: 12px 16px; }
-.replay-head { display: flex; gap: 14px; align-items: center; font-size: 12px; margin-bottom: 8px; }
+.transport { display:flex; align-items:center; flex-wrap:wrap; gap:10px; font-size:12px; margin-bottom:8px }
+.replay-head { flex-wrap:wrap; display: flex; gap: 14px; align-items: center; font-size: 12px; margin-bottom: 8px; }
 .replay-body { display: grid; grid-template-columns: 1fr 260px; gap: 12px; }
 canvas { width: 100%; height: 300px; border-radius: 10px; }
 .flash { height: 300px; overflow-y: auto; font-size: 11px; padding: 8px; border-radius: 10px; background: var(--bg-soft); display: flex; flex-direction: column; gap: 3px; }

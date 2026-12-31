@@ -19,6 +19,7 @@ export default defineConfig((/* ctx */) => {
     ],
 
     build: {
+      vueOptionsAPI: true, // 原平台样带 Canvas 使用 Options API
       vueRouterMode: 'hash', // GitHub Pages 无需 404 回退即可直接访问任意路由
       publicPath: PUBLIC_PATH,
       // distDir: 'dist/spa',

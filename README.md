@@ -2,21 +2,22 @@
 
 [在线作品集](https://lovenebula.github.io/axy.github.io/) · [技术实验室](https://lovenebula.github.io/axy.github.io/#/lab) · [遥感智监](https://lovenebula.github.io/axy.github.io/#/lab/gis) · [部署记录](https://github.com/LoveNebula/axy.github.io/actions/workflows/deploy.yml)
 
-用 Vue 3、Quasar 和 Pinia 构建的交互式作品集。首页按案例、技术和项目阶段组织内容，实验室提供六个可以直接修改参数的场景。每个场景都有独立链接，刷新页面后可以继续访问同一实验。
+用 Vue 3、Quasar 和 Pinia 构建的交互式作品集。首页按案例、技术和项目阶段组织内容，实验室提供七个可以直接修改参数的场景。每个场景都有独立链接，刷新页面后可以继续访问同一实验。
 
 ## 项目来源与致谢
 
 本站展示的所有项目、实践经历、技术实验和研究主题均源自 **CoderFly**。感谢 **CoderFly**，让这些实践成为爱星云整理案例、制作交互演示和继续研究的基础。
 
-## 六个实验
+## 七个实验
 
 | 实验 | 可以尝试的操作 | 实现重点 |
 | --- | --- | --- |
 | [关系图谱](https://lovenebula.github.io/axy.github.io/#/lab/graph) | 从 500 调到 8000 个节点，改变斥力、碰撞间距，放大后框选 | D3 力导向布局、Web Worker、四叉树拾取、Canvas 批量绘制 |
-| [六边形网格](https://lovenebula.github.io/axy.github.io/#/lab/hexgrid) | 点选起终点、编辑障碍，对照等代价和地形代价 | 轴坐标与立方坐标、像素反解、A* 寻路 |
+| [六边形网格](https://lovenebula.github.io/axy.github.io/#/lab/hexgrid) | 点选起终点、编辑障碍，对照等代价和地形代价 | Leaflet 地形瓦片、透明交互层、A* 寻路、分桶 Dijkstra 可达范围 |
 | [兵棋推演](https://lovenebula.github.io/axy.github.io/#/lab/wargame) | 暂停推演查看单位路径，改变编制和攻击倍率 | 规则与渲染分离、事件记录、共享回放数据 |
-| [SSE 回放](https://lovenebula.github.io/axy.github.io/#/lab/sse) | 降低客户端处理速度，观察暂停、恢复和同步锚点 | 浏览器模拟分片推送、高低水位流控、多端同步 |
+| [SSE 回放](https://lovenebula.github.io/axy.github.io/#/lab/sse) | 降低客户端处理速度，观察暂停、恢复和同步锚点 | [真实 SSE、本地三端流控、关键帧校验和 Leaflet 航迹](docs/Replay-Lab.md) |
 | [Web GIS](https://lovenebula.github.io/axy.github.io/#/lab/gis) | 对照四期 GeoTIFF、拾取地块、测距、复核预警 | CesiumJS、WGS84、二三维切换、影像卷帘 |
+| [野外实习](https://lovenebula.github.io/axy.github.io/#/lab/field) | 实习路线漫游、等高线提取、综合样带分析 | 11 层 GeoTIFF、Cesium 三维绘线、Canvas 十层剖面、PNG 与 CSV 导出 |
 | [Canvas 粒子](https://lovenebula.github.io/axy.github.io/#/lab/canvas) | 改变粒子数量和交互半径，切换吸引模式 | 帧间隔补偿、批量路径、指针交互 |
 
 ### 怎样使用实验室
@@ -25,6 +26,16 @@
 2. 在底部“性能”面板记录基准，再修改参数。曲线采集页面刷新率，图谱下方单独显示绘制耗时。
 3. 打开“日志”查看参数变化，在“原理”和“源码”里对照实现。源码按需加载。
 4. 导出 JSON 保存当前实验的面板参数。导入时会校验实验类型、数值范围和步长。选区、运行进度和本地文件不会写入配置。
+
+### 野外实习的数据边界
+
+[实习路线漫游](http://localhost:9101/axy.github.io/#/lab/field?tool=roam)使用原项目 Analysis_FlowLine 中的 sip、vip 和 mvp 数据。土壤和植物各三天，共 37 个观察点，另有实习基地。路线按原始线段顺序拼接，短小断点以直线连接。按轨迹点三维距离估算里程，站点按最近轨迹点排序，播放速度用于演示。地图上的青色表示已走路段，金色表示剩余路段。点选站点或拖动高程图定位，动态漫游跟随行进位置。路线文件位于 public/field/routes，部署时可公开访问。使用本地预览运行 node qa/roam.mjs 验证。
+
+默认进入等高线分析。点击「开始绘制」后在地图上选取矩形的两个对角点，或点击「全区」。等高线基于本地 DEM 三角网逐边插值并拼接，矩形边界对齐到像元中心。线宽、等高距、标签密度与颜色可调，重叠标签自动隐藏。GeoJSON 导出保留经纬度与 DEM 高程。三维视图使用屏幕投影叠加，外部实景与 DEM 的分辨率不同，贴合程度会有差异。
+
+案例取自 szls_sw 野外实习数字孪生平台。实验使用 public/field 下的 11 份原项目栅格，部署时这些文件可公开访问。DEM 像元间距约为东西 26 米、南北 35 米。样带高程使用双线性插值，增加采样点数只改善曲线采样密度。沿线坡角由相邻采样点计算。植被与土壤按坐标就近取值，分类代码保留原值。默认沿 WGS84 椭球测地线按不超过 20 米的间隔采样，关闭该选项后可以固定点数。综合剖面沿用原项目 Analysis_Profile_Canvas 的十层渲染、土地利用图标和地质纹理，植被层为 2020 最大 NDVI ×100。专题色带使用视觉夸张，不能按纵轴读作真实地层厚度。
+
+在本机或私有局域网通过 HTTP 访问实验室时，三维视图从同一主机的 1188 端口读取 /static/AppConfig/config/LayerConfig.js，仅解析地址，不执行脚本。图层管理可独立切换天地图影像、注记、基地影像、基地地形和倾斜模型。模型按需加载，基地影像可调透明度。手机访问需能连通配置和瓦片服务。天地图密钥不写入仓库。公网静态站点或配置不可达时使用本地 DEM，起伏放大两倍。点击「地图剖面联看」可在宽屏中同时查看地图、综合剖面与定量曲线。
 
 ### 遥感智监的数据边界
 
@@ -82,7 +93,7 @@ npm run icons        # 从 favicon.svg 重新生成 PNG 与 ICO 站点图标
 ```
 src/
   data/            案例 / 技术 / 阶段 的单一数据源
-    cases.js       6 个案例：兵棋推演、六边形引擎、RelationGraph、SSE 回放、遥感智监、本站
+    cases.js       7 个案例：兵棋推演、六边形引擎、RelationGraph、SSE 回放、遥感智监、野外实习、本站
     techs.js       26 项技术，按 5 个领域分组
     phases.js      框架升级三阶段
   stores/
@@ -126,6 +137,12 @@ qa/                  基于 puppeteer-core 的联动回归与截图脚本（veri
 发布后可在部署记录中核对提交和工作流结果，使用 `node qa/live.mjs` 检查线上页面。
 
 ## 仓库语言统计
+
+| Vue | JavaScript（含 MJS） | TypeScript | SCSS | HTML |
+| --- | --- | --- | --- | --- |
+| 32 个文件 | 41 个文件 | 3 个文件 | 2 个文件 | 1 个文件 |
+
+上表按本次提交的文件数统计，GitHub 侧栏按代码字节数显示占比。野外实习的 GeoTIFF 和路线 JSON 作为数据资源排除。
 
 GitHub Languages 根据默认分支中的源码统计语言。Vue 单文件组件归入 Vue，独立的脚本和样式按文件类型识别。构建产物和第三方 Cesium 运行库不参与统计。可查看 [识别规则](.gitattributes) 和 [GitHub 返回的字节数](https://api.github.com/repos/LoveNebula/axy.github.io/languages)。
 

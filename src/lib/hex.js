@@ -140,3 +140,27 @@ export function hexCorners(center, size, flat) {
   }
   return pts
 }
+
+// Integer-cost Dijkstra, bounded by the selected movement budget.
+export function reachable(cells, start, budget, uniform = false) {
+  const buckets = Array.from({ length: budget + 1 }, () => [])
+  const best = new Map()
+  const origin = cellAt(cells, start)
+  if (!origin || origin.blocked || (!uniform && !passable(origin))) return best
+  best.set(origin, 0)
+  buckets[0].push(origin)
+  for (let cost = 0; cost <= budget; cost++) {
+    for (const cell of buckets[cost]) {
+      if (best.get(cell) !== cost) continue
+      for (const h of neighbors(cell)) {
+        const n = cellAt(cells, h)
+        if (!n || n.blocked) continue
+        const next = cost + (uniform ? 1 : n.cost)
+        if (next > budget || next >= (best.get(n) ?? Infinity)) continue
+        best.set(n, next)
+        buckets[next].push(n)
+      }
+    }
+  }
+  return best
+}

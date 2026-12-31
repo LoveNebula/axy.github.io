@@ -145,6 +145,28 @@ export const cases = [
     ],
   },
   {
+    id: 'field', name: '野外实习数字孪生平台', short: '野外实习', tag: '地形与样带分析',
+    color: '#0d9488', status: '交互演示', role: '前端可视化', demo: 'FieldDemo',
+    summary: '把坝上野外实习的地形、影像、土壤和植被资料放到同一张地图上。沿实习路线观察坡度变化，在高程剖面上定位山脊、谷地与地表覆盖。切换土壤和地质图例，观察同一位置不同专题的变化。',
+    demoTitle: '实习路线漫游与地形分析',
+    demoDesc: '选择土壤或植物路线，沿三天行程查看站点与高程。也可以在地形上框选矩形，调整等高距并导出等高线。绘制样带比较土壤与植被。',
+    challenge: '地形像元的东西、南北间距不同。不同来源的栅格覆盖范围与分辨率也有差异，直接按数组下标取值会导致样带错位。',
+    solution: '以 DEM 为基准，按像元中心经纬度映射各专题栅格。Cesium 按椭球测地线取样。Canvas 叠绘高程、土壤、地质纹理和植被图标，游标与三维位置、沿线坡角同步。',
+    lesson: '沿线的上坡与下坡由行走方向决定。反转样带后，同一段路的坡角符号随之反转。',
+    workflow: [
+      {icon:'terrain',name:'读地形',desc:'调整等高距，在矩形选区内提取等高线。'},
+      {icon:'timeline',name:'画样带',desc:'从山脊跨过谷地，比较海拔、沿线坡度、植被和土壤。'},
+      {icon:'route',name:'走路线',desc:'沿高程图定位土壤和植物观察点。'},
+    ],
+    layers: [
+      {name:'原平台',desc:'Cesium 三维场景、图层管理、实习路线漫游、场景书签与量测'},
+      {name:'分析工具',desc:'实习路线漫游、等高线分析、样带分析'},
+      {name:'实验室',desc:'Cesium 选线、GeoTIFF 采样、Canvas 十层剖面、PNG 与 CSV 导出'},
+    ],
+    techs: ['vue3','vite','cesium','canvas','geotiff'],
+    metrics: [{label:'实习工具',value:'3 项'},{label:'专题栅格',value:'11 层'},{label:'高程范围',value:'1531–1851 m'}],
+  },
+  {
     id: 'showcase',
     name: '作品集站（本站）',
     short: '本站',
