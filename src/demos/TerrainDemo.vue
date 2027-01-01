@@ -36,7 +36,7 @@ const params = {
   lacunarity: 2.0,
   ridgeSharpness: 1.0,
   waterLevel: 0.15,
-  fogDensity: 0.003,
+  fogDensity: 0.001,
   autoRotate: false,
   wireframe: false,
   seed: 42,
@@ -181,7 +181,7 @@ function initGUI() {
   const envFolder = gui.addFolder('环境')
   envFolder.add(params, 'waterLevel', 0, 1, 0.01).name('水面高度').onChange(updateWater)
   envFolder.add(params, 'fogDensity', 0, 0.02, 0.0005).name('雾效密度').onChange((v: number) => {
-    scene.fog = new THREE.FogExp2(0x0a0f1a, v)
+    scene.fog = new THREE.FogExp2(0x1a2332, v)
   })
 
   const viewFolder = gui.addFolder('视图')
@@ -203,11 +203,11 @@ function initScene() {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.2
+  renderer.toneMappingExposure = 1.6
 
   scene = new THREE.Scene()
-  scene.background = new THREE.Color(0x0a0f1a)
-  scene.fog = new THREE.FogExp2(0x0a0f1a, params.fogDensity)
+  scene.background = new THREE.Color(0x1a2332)
+  scene.fog = new THREE.FogExp2(0x1a2332, params.fogDensity)
 
   camera = new THREE.PerspectiveCamera(55, w / h, 0.1, 2000)
   camera.position.set(180, 160, 180)
@@ -220,11 +220,13 @@ function initScene() {
   controls.maxDistance = 800
   controls.maxPolarAngle = Math.PI / 2 - 0.05
 
-  // 光照
-  const ambient = new THREE.AmbientLight(0x8899bb, 0.5)
+  // 光照系统：提高整体亮度，避免画面过暗
+  // 环境光：提供基础照明，让暗部不死黑
+  const ambient = new THREE.AmbientLight(0xbbccdd, 0.9)
   scene.add(ambient)
 
-  const sun = new THREE.DirectionalLight(0xfff5e6, 1.2)
+  // 主光源：暖色阳光，从右上前方照射
+  const sun = new THREE.DirectionalLight(0xfff5e6, 2.0)
   sun.position.set(150, 200, 100)
   sun.castShadow = true
   sun.shadow.mapSize.width = 2048
@@ -235,10 +237,16 @@ function initScene() {
   sun.shadow.camera.right = 200
   sun.shadow.camera.top = 200
   sun.shadow.camera.bottom = -200
+  sun.shadow.bias = -0.0005
   scene.add(sun)
 
-  // 半球光模拟天空
-  const hemi = new THREE.HemisphereLight(0x87ceeb, 0x4a7c59, 0.4)
+  // 补光：冷色，从左下后方照亮暗部
+  const fill = new THREE.DirectionalLight(0x88aaff, 0.6)
+  fill.position.set(-100, 50, -80)
+  scene.add(fill)
+
+  // 半球光模拟天空漫反射
+  const hemi = new THREE.HemisphereLight(0x87ceeb, 0x4a7c59, 0.7)
   scene.add(hemi)
 
   generateTerrain()

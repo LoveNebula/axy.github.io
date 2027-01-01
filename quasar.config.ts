@@ -23,6 +23,14 @@ export default defineConfig((/* ctx */) => {
       vueRouterMode: 'hash', // GitHub Pages 无需 404 回退即可直接访问任意路由
       publicPath: PUBLIC_PATH,
       // distDir: 'dist/spa',
+
+      // Vite 配置扩展：让新安装的依赖被预构建，避免 504 Outdated Optimize Dep
+      extendViteConf(viteConf) {
+        viteConf.optimizeDeps = viteConf.optimizeDeps || {}
+        viteConf.optimizeDeps.include = viteConf.optimizeDeps.include || []
+        viteConf.optimizeDeps.include.push('three', 'lil-gui', 'simplex-noise')
+        viteConf.optimizeDeps.include.push('three/addons/controls/OrbitControls.js')
+      },
     },
 
     devServer: {
