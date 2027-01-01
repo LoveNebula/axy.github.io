@@ -33,8 +33,10 @@ export const presets: Presets = {
     {name:'样带剖面',hint:'在地图上选两点，按 20 米间隔对比沿途的地表特征。',values:{mode:'profile'}},
   ],
   canvas: [
-    {name:'涡旋星轨',hint:'移动指针，引导粒子围绕光标旋转。',values:{flow:'vortex',amount:2600,velocity:75,reach:190,trail:true}},
-    {name:'风场',hint:'观察粒子穿过周期变化的速度场形成流线。',values:{flow:'wind',amount:1800,velocity:95,trail:true}},
+    {name:'风场流线',hint:'Simplex 噪声驱动的连续流场，粒子拖尾形成优雅流线。',values:{flow:'wind',amount:2400,velocity:80,trail:true,noiseScale:0.004,timeScale:0.4,trailFade:0.06,lineWidth:1.2,colorScheme:'aurora'}},
+    {name:'涡旋星轨',hint:'移动指针，引导粒子围绕光标旋转。',values:{flow:'vortex',amount:2600,velocity:75,reach:190,trail:true,colorScheme:'ocean'}},
+    {name:'波浪推进',hint:'水平推进 + 正弦垂直振荡，模拟海浪运动。',values:{flow:'wave',amount:2000,velocity:100,trail:true,noiseScale:0.002,timeScale:0.5,trailFade:0.05,lineWidth:1.5,colorScheme:'ocean'}},
+    {name:'霓虹夜空',hint:'高饱和度霓虹配色，星空模式下的粒子漂移。',values:{flow:'drift',amount:1500,velocity:40,trail:true,trailFade:0.04,lineWidth:0.8,colorScheme:'neon'}},
   ],
   terrain: [
     {name:'雪山',hint:'高振幅 + 高八度，观察积雪覆盖的山脊线。',values:{autoRotate:true}},
