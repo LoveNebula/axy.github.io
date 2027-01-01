@@ -286,7 +286,9 @@ async function restore(event) {
   }
 }
 
+let sampleDisposed = false
 function sample(time:number) {
+  if (sampleDisposed) return
   if (prevTime && time-prevTime < 2000) intervals.push(time-prevTime)
   prevTime = time
   if (!last) last = time
@@ -310,11 +312,13 @@ async function fullscreen() {
   } catch { $q.notify('当前浏览器无法进入全屏') }
 }
 onMounted(() => {
+  sampleDisposed = false
   $q.dark.set(store.dark)
   document.addEventListener('fullscreenchange', syncFull)
   raf = requestAnimationFrame(sample)
 })
 onUnmounted(() => {
+  sampleDisposed = true
   document.removeEventListener('fullscreenchange', syncFull)
   cancelAnimationFrame(raf)
   if (full.value) document.exitFullscreen()

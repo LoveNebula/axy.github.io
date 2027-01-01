@@ -159,6 +159,7 @@ const demos = {
   SseReplayDemo: defineAsyncComponent(() => import('@/demos/SseReplayDemo.vue')),
   FieldDemo: defineAsyncComponent(() => import('@/demos/FieldDemo.vue')),
   RemoteSensingDemo: defineAsyncComponent(() => import('@/demos/RemoteSensingDemo.vue')),
+  TerrainDemo: defineAsyncComponent(() => import('@/demos/TerrainDemo.vue')),
 }
 
 const cur = computed(() => store.selectedCase)

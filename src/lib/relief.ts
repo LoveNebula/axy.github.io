@@ -98,6 +98,9 @@ export function relief(canvas: HTMLCanvasElement, data: ArrayLike<number>, w: nu
       gl.deleteBuffer(positions)
       gl.deleteBuffer(elements)
       gl.deleteProgram(program)
+      // 强制释放 WebGL 上下文（浏览器限制 ~16 个 WebGL 上下文，不释放会卡死）
+      const ext = gl.getExtension('WEBGL_lose_context')
+      if (ext) ext.loseContext()
     }
   }
 }

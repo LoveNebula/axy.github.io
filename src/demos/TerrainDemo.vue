@@ -342,25 +342,54 @@ function resize() {
   renderer.setSize(w, h)
 }
 
+let disposed = false
+
 onMounted(async () => {
   await nextTick()
+  if (disposed) return
   initScene()
   window.addEventListener('resize', resize)
 })
 
 onBeforeUnmount(() => {
+  disposed = true
   cancelAnimationFrame(animationId)
   window.removeEventListener('resize', resize)
-  controls?.dispose()
-  renderer?.dispose()
+
+  // 1. 先销毁 lil-gui
   gui?.destroy()
-  scene?.traverse((obj) => {
-    if (obj instanceof THREE.Mesh) {
-      obj.geometry.dispose()
-      if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose())
-      else obj.material.dispose()
-    }
-  })
+
+  // 2. 停止 OrbitControls
+  controls?.dispose()
+
+  // 3. 遍历 scene 释放所有几何体、材质、纹理
+  if (scene) {
+    scene.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.geometry?.dispose()
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material]
+        mats.forEach(m => {
+          // 释放材质关联的纹理
+          Object.values(m).forEach((val: unknown) => {
+            if (val instanceof THREE.Texture) val.dispose()
+          })
+          m.dispose()
+        })
+      }
+      if (obj instanceof THREE.Light && obj.shadow) {
+        obj.shadow.map?.dispose()
+        obj.shadow.dispose()
+      }
+    })
+    scene.clear()
+  }
+
+  // 4. 强制释放 WebGL 上下文（关键！浏览器限制 ~16 个 WebGL 上下文）
+  if (renderer) {
+    renderer.dispose()
+    renderer.forceContextLoss()
+    renderer.domElement = null as unknown as HTMLCanvasElement
+  }
 })
 </script>
 
