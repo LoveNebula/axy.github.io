@@ -5,7 +5,8 @@
     "allowImportingTsExtensions": true,
     "types": [
       "vite/client",
-      "node"
+      "node",
+      "@webgpu/types"
     ]
   },
   "include": [

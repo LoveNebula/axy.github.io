@@ -160,6 +160,16 @@ const demos = {
   FieldDemo: defineAsyncComponent(() => import('@/demos/FieldDemo.vue')),
   RemoteSensingDemo: defineAsyncComponent(() => import('@/demos/RemoteSensingDemo.vue')),
   TerrainDemo: defineAsyncComponent(() => import('@/demos/TerrainDemo.vue')),
+  ReactionDiffusionDemo: defineAsyncComponent(() => import('@/demos/ReactionDiffusionDemo.vue')),
+  CellularAutomataDemo: defineAsyncComponent(() => import('@/demos/CellularAutomataDemo.vue')),
+  LSystemDemo: defineAsyncComponent(() => import('@/demos/LSystemDemo.vue')),
+  SortingDemo: defineAsyncComponent(() => import('@/demos/SortingDemo.vue')),
+  VoronoiDemo: defineAsyncComponent(() => import('@/demos/VoronoiDemo.vue')),
+  FluidDemo: defineAsyncComponent(() => import('@/demos/FluidDemo.vue')),
+  GeneticDemo: defineAsyncComponent(() => import('@/demos/GeneticDemo.vue')),
+  RayMarchingDemo: defineAsyncComponent(() => import('@/demos/RayMarchingDemo.vue')),
+  AudioSynthDemo: defineAsyncComponent(() => import('@/demos/AudioSynthDemo.vue')),
+  WebGPUParticlesDemo: defineAsyncComponent(() => import('@/demos/WebGPUParticlesDemo.vue')),
 }
 
 const cur = computed(() => store.selectedCase)

@@ -16,7 +16,7 @@
           <q-btn no-caps flat label="关于我" icon="person_outline" @click="goTo('about')" />
         </div>
         <div class="hero-stats mono">
-          <span><b>08</b> 互动实验</span>
+          <span><b>18</b> 互动实验</span>
           <span><b>11</b> 地理栅格</span>
           <span><b>8,000</b> 图谱节点上限</span>
         </div>

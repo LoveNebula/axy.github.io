@@ -42,6 +42,56 @@ export const presets: Presets = {
     {name:'雪山',hint:'高振幅 + 高八度，观察积雪覆盖的山脊线。',values:{autoRotate:true}},
     {name:'线框',hint:'以线框模式展示地形网格结构。',values:{wireframe:true}},
   ],
+  'reaction-diffusion': [
+    {name:'豹纹',hint:'经典 Turing 斑图，观察斑点的自组织形成。',values:{feed:0.0367,kill:0.0649,colorMap:'viridis'}},
+    {name:'迷宫',hint:'线条状的迷宫图案，探索 feed/kill 的微小变化。',values:{feed:0.029,kill:0.057,colorMap:'plasma'}},
+    {name:'珊瑚',hint:'分支状的珊瑚结构，尝试用笔刷添加扰动。',values:{feed:0.0545,kill:0.062,colorMap:'ocean'}},
+  ],
+  'cellular-automata': [
+    {name:'Conway 生命游戏',hint:'最著名的元胞自动机，观察滑翔机、振荡子等经典图案。',values:{birthRule:'B3',surviveRule:'S23',density:0.3}},
+    {name:'Diamoeba 珊瑚',hint:'B35678/S5678 规则，生成珊瑚状的有机结构。',values:{birthRule:'B35678',surviveRule:'S5678',density:0.4,colorMode:'age'}},
+    {name:'迷宫生成',hint:'B3/S12345 规则，自动生成迷宫图案。',values:{birthRule:'B3',surviveRule:'S12345',density:0.35,colorMode:'mono'}},
+  ],
+  lsystem: [
+    {name:'分形树',hint:'经典的分形树结构，调节分支角度和迭代次数。',values:{iterations:5,angle:25,lengthDecay:0.7,animate:true}},
+    {name:'科赫雪花',hint:'90 度分支角度，生成科赫雪花曲线。',values:{iterations:4,angle:90,colorMode:'mono'}},
+    {name:'龙曲线',hint:'复杂的自相似曲线，观察迭代次数的影响。',values:{iterations:10,angle:90,colorMode:'gradient'}},
+  ],
+  sorting: [
+    {name:'随机数据竞速',hint:'6 种算法在随机数据上的表现，观察快排的优势。',values:{dataSize:50,distribution:'random',animationSpeed:10}},
+    {name:'近乎有序数据',hint:'快排退化为 O(n²)，插入排序表现优异。',values:{dataSize:50,distribution:'nearly',animationSpeed:10}},
+    {name:'大量重复数据',hint:'观察算法在重复元素上的稳定性。',values:{dataSize:50,distribution:'duplicates',animationSpeed:10}},
+  ],
+  voronoi: [
+    {name:'随机分布',hint:'100 个随机点的 Voronoi 图，观察区域划分。',values:{pointCount:100,colorMode:'random'}},
+    {name:'Lloyd 松弛',hint:'点击松弛迭代，观察点分布趋于均匀的过程。',values:{pointCount:100,colorMode:'gradient'}},
+    {name:'稀疏点集',hint:'少量点的 Voronoi 图，清晰观察每个单元。',values:{pointCount:30,colorMode:'gradient',showEdges:true}},
+  ],
+  fluid: [
+    {name:'低粘度',hint:'接近理想流体，观察涡旋的自由演化。',values:{viscosity:0.001,vorticity:30,dyeDissipation:0.98}},
+    {name:'高粘度',hint:'粘稠液体，涡旋快速衰减。',values:{viscosity:0.008,vorticity:10,dyeDissipation:0.95}},
+    {name:'强涡度',hint:'增强涡度约束，产生更细腻的涡旋结构。',values:{viscosity:0.001,vorticity:45,pressureIterations:30}},
+  ],
+  genetic: [
+    {name:'函数优化',hint:'求 sin(x)*cos(2x) 的最大值，观察种群向最优解聚集。',values:{populationSize:100,mutationRate:0.01,crossoverRate:0.8}},
+    {name:'字符串匹配',hint:'进化出 HELLO WORLD，观察匹配字符数的增长。',values:{populationSize:200,mutationRate:0.02,tournamentSize:5}},
+    {name:'TSP 路径',hint:'旅行商问题，观察路径长度的逐步优化。',values:{populationSize:150,mutationRate:0.015,eliteCount:5}},
+  ],
+  raymarching: [
+    {name:'球体组合',hint:'平滑最小值融合的球体，观察 SDF 的布尔运算。',values:{maxSteps:64,smoothness:0.3,reflections:1}},
+    {name:'分形',hint:'Mandelbulb 分形，调节步进次数平衡质量和性能。',values:{maxSteps:128,maxDist:50,fogDensity:0.03}},
+    {name:'无限空间',hint:'周期性的无限球体阵列，观察空间重复。',values:{maxSteps:64,fogDensity:0.05,autoRotate:true}},
+  ],
+  'audio-synth': [
+    {name:'Pad 音色',hint:'柔和的正弦波 Pad，长 Attack 和 Release，大量混响。',values:{waveform:'sine',attack:0.5,release:1.0,reverbMix:0.5}},
+    {name:'Pluck 音色',hint:'短促的三角波 Pluck，快速衰减，适合旋律。',values:{waveform:'triangle',attack:0.01,decay:0.3,sustain:0.2,reverbMix:0.2}},
+    {name:'Bass 音色',hint:'锯齿波 Bass，低通滤波器截止频率低，适合低音线。',values:{waveform:'sawtooth',filterFreq:500,attack:0.01,sustain:0.6}},
+  ],
+  'webgpu-particles': [
+    {name:'涡旋场',hint:'10 万粒子围绕中心旋转，观察 GPU 并行计算性能。',values:{particleCount:100000,fieldMode:'vortex',gravity:0.5}},
+    {name:'引力场',hint:'粒子向中心聚集，观察引力模拟。',values:{particleCount:100000,fieldMode:'attract',gravity:0.8}},
+    {name:'百万粒子',hint:'挑战极限，100 万粒子的实时模拟。',values:{particleCount:1000000,fieldMode:'vortex',gravity:0.3,damping:0.995}},
+  ],
 }
 
 export function defaults(id:Lab):Settings {
