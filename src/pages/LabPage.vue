@@ -132,7 +132,7 @@ const $q = useQuasar()
 const id = computed(() => String(route.params.id || 'graph') as keyof typeof labs)
 const compact = computed(() => $q.screen.width < 940)
 const shortTitles: Record<keyof typeof labs,string> = {
-  graph:'图谱', hexgrid:'六角', wargame:'推演', sse:'回放', gis:'遥感', field:'实习', canvas:'粒子',
+  graph:'图谱', hexgrid:'六角', wargame:'推演', sse:'回放', gis:'遥感', field:'实习', canvas:'粒子', terrain:'地形',
 }
 const lab = computed(() => labs[id.value])
 const demoName = computed(() => getCase(lab.value.caseId).demo)
@@ -245,7 +245,7 @@ watch(() => ({ ...settings.value }), (next, prev) => {
     if (prev[key] !== value) log(lab.value.fields[key].label + ' → ' + (lab.value.fields[key].options?.[value] ?? value))
   }
 })
-const sources = import.meta.glob(['../lib/graph.worker.ts','../lib/hex.ts','../lib/battle.ts','../lib/replay.ts','../lib/itinerary.ts','../components/field/FieldRoam.vue','../lib/contours.ts','../lib/field.ts','../components/field/Transect.vue','../components/field/FieldTerrain.vue','../demos/ParticleDemo.vue','../components/MonitorGlobe.vue'], { query: '?raw', import: 'default' })
+const sources = import.meta.glob(['../lib/graph.worker.ts','../lib/hex.ts','../lib/battle.ts','../lib/replay.ts','../lib/itinerary.ts','../components/field/FieldRoam.vue','../lib/contours.ts','../lib/field.ts','../components/field/Transect.vue','../components/field/FieldTerrain.vue','../demos/ParticleDemo.vue','../demos/TerrainDemo.vue','../components/MonitorGlobe.vue'], { query: '?raw', import: 'default' })
 watch([tab, id], async (_, __, cleanup) => {
   if (tab.value !== 'source') return
   let stale = false

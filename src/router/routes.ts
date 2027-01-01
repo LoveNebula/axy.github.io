@@ -2,7 +2,7 @@ import type { RouteRecordRaw } from 'vue-router'
 const routes: RouteRecordRaw[] = [
   { path: '/lab', redirect: '/lab/graph' },
   {
-    path: '/lab/:id(graph|hexgrid|wargame|sse|gis|field|canvas)',
+    path: '/lab/:id(graph|hexgrid|wargame|sse|gis|field|canvas|terrain)',
     name: 'lab',
     component: () => import('@/pages/LabPage.vue'),
   },

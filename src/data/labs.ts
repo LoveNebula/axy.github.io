@@ -78,4 +78,14 @@ export const labs = {
       flow: choice('粒子运动','drift',{drift:'星空',vortex:'涡旋',wind:'风场'}), trail: toggle('保留轨迹',false),
       reach: slider('交互半径', 120, 30, 300), attract: toggle('吸引模式', false) },
   },
+  terrain: {
+    title: '3D 地形', icon: 'landscape', caseId: 'terrain', source: 'demos/TerrainDemo.vue',
+    tip: '输入经纬度或选择预设地点，点击「生成地形」拉取实时卫星地形。拖动旋转，滚轮缩放，右键平移。Zoom 越高瓦片越多，加载越慢。',
+    principle: 'three-geo 调用 Mapbox Terrain-RGB API 拉取 DEM 瓦片，每个像素的高程由 (R×65536 + G×256 + B)×0.1 − 10000 解码。瓦片按 Web Mercator 投影拼接成 THREE.BufferGeometry，卫星影像作为纹理贴面。getTerrainRgb 返回 THREE.Group，children 是每个瓦片对应的 THREE.Mesh。',
+    fields: {
+      autoRotate: toggle('自动旋转', false),
+      wireframe: toggle('线框模式', false),
+      exaggeration: slider('高程夸张', 1, 1, 5, 0.5),
+    },
+  },
 }

@@ -12,13 +12,13 @@
 </template>
 <script setup lang="ts">
 import { labs } from '@/data/labs'
-const tones = {graph:'#ad96ff',hexgrid:'#4edbd9',wargame:'#759fff',sse:'#fe8ba9',gis:'#84dc98',field:'#fac27e',canvas:'#8dcaff'}
-const captions = {graph:'力导向布局',hexgrid:'路径代价',wargame:'分步推演',sse:'同步与流控',gis:'双期影像',field:'高程与样带',canvas:'粒子流场'}
+const tones = {graph:'#ad96ff',hexgrid:'#4edbd9',wargame:'#759fff',sse:'#fe8ba9',gis:'#84dc98',field:'#fac27e',canvas:'#8dcaff',terrain:'#c4b5fd'}
+const captions = {graph:'力导向布局',hexgrid:'路径代价',wargame:'分步推演',sse:'同步与流控',gis:'双期影像',field:'高程与样带',canvas:'粒子流场',terrain:'实时地形'}
 </script>
 <style scoped>
 .lab-rail{max-width:1400px;margin:auto;padding:0 24px;container-type:inline-size}
 .rail-label{display:flex;align-items:center;justify-content:space-between;font-size:12px;margin-bottom:15px}
-.entries{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
+.entries{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px}
 a{display:grid;grid-template-columns:1fr auto;position:relative;gap:4px;border-radius:15px;text-decoration:none;color:var(--text);background:linear-gradient(135deg,color-mix(in srgb,var(--tone) 10%,var(--card)),var(--card) 80%);border:1px solid var(--border);padding:16px 18px;transition:border-color .2s,background .2s}
 a:hover,a:focus-visible{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,var(--card))}
 .mono{grid-column:2;text-align:right;color:var(--text-faint);font-size:11px}

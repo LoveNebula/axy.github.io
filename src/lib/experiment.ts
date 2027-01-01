@@ -36,6 +36,10 @@ export const presets: Presets = {
     {name:'涡旋星轨',hint:'移动指针，引导粒子围绕光标旋转。',values:{flow:'vortex',amount:2600,velocity:75,reach:190,trail:true}},
     {name:'风场',hint:'观察粒子穿过周期变化的速度场形成流线。',values:{flow:'wind',amount:1800,velocity:95,trail:true}},
   ],
+  terrain: [
+    {name:'艾格峰',hint:'瑞士阿尔卑斯山经典视角，观察山脊与冰川侵蚀地貌。',values:{autoRotate:true,exaggeration:1.5}},
+    {name:'线框模式',hint:'以线框展示地形网格结构，观察瓦片拼接方式。',values:{wireframe:true,exaggeration:2}},
+  ],
 }
 
 export function defaults(id:Lab):Settings {

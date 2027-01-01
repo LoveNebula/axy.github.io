@@ -23,6 +23,7 @@ export const techs = {
   leaflet:   { name: 'Leaflet', cat: 'dataviz', note: '地理底图' },
   antdv:     { name: 'Ant Design Vue', cat: 'frontend', note: '后台 UI' },
   d3:        { name: 'D3.js', cat: 'dataviz', note: 'd3-force / hierarchy / zoom' },
+  three:     { name: 'Three.js', cat: 'dataviz', note: 'WebGL 3D 场景与地形网格' },
   webgl2:    { name: 'WebGL 2', cat: 'dataviz', note: 'DEM 网格与片元着色器等高线' },
   offscreen: { name: 'OffscreenCanvas', cat: 'dataviz', note: '固定地形缓存与动态覆盖层' },
   worker:    { name: 'Web Worker', cat: 'frontend', note: '布局计算与主线程绘制分离' },
