@@ -123,7 +123,7 @@
   </section>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { labPath } from '@/lib/lab'
 import { ref, computed, defineAsyncComponent } from 'vue'
 import { useLinkStore } from '@/stores/link'

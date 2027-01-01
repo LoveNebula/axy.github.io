@@ -1,7 +1,7 @@
 import { defineRouter } from '#q-app'
 import { createMemoryHistory, createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
 
-import routes from './routes.js'
+import routes from './routes.ts'
 
 export default defineRouter((/* { store, ssrContext } */) => {
   const createHistory = import.meta.env.QUASAR_SERVER

@@ -81,7 +81,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { provide, reactive, computed, ref, shallowRef, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import {contourLines,drawContours} from '@/lib/contours'
 import Transect from '@/components/field/Transect.vue'

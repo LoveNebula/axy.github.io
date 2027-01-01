@@ -141,7 +141,7 @@
       </div>
   </section>
 </template>
-<script>
+<script lang="ts">
 
 export default {
   name: "AnalysisProfileCanvas",
@@ -418,10 +418,10 @@ export default {
       };
       return titleMap[this.activeProfileLegendType] || "剖面图例";
     },
-    activeProfileLegendItems() {
+    activeProfileLegendItems(): {code:number; name:string; icon?:string; texture?:string; color?:string; previewType:string}[] {
       if (!this.profileData || !Array.isArray(this.profileData.points))
         return [];
-      const codeSet = new Set();
+      const codeSet = new Set<number>();
       if (this.activeProfileLegendType === "landUse") {
         this.profileData.points.forEach((point) => {
           if (!Number.isFinite(point.landUseCode)) return;
@@ -567,7 +567,7 @@ export default {
           this.iconImages[code] = img;
           this.renderProfile();
         };
-        img.src = url;
+        img.src = String(url);
       });
     },
     preloadGeologyTextures() {
@@ -584,7 +584,7 @@ export default {
             legendTextureCanvas.toDataURL("image/png");
           this.renderProfile();
         };
-        img.src = url;
+        img.src = String(url);
       });
     },
     createWhiteTextureCanvas(img, customStyle = null) {

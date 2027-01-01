@@ -2,7 +2,7 @@
   <canvas ref="surface" aria-hidden="true" class="contours" />
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useLinkStore } from '@/stores/link'
 import { getCase } from '@/data/cases'

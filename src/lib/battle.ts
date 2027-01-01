@@ -1,5 +1,5 @@
 // 无头战斗规则（纯函数）：推演沙盘实时调用，SSE 回放则用它预先“录制”一场战斗再流式推送。
-import { cellAt, distance, findPath, neighbors, TERRAIN } from './hex.js'
+import { type HexGrid, cellAt, distance, findPath, neighbors, TERRAIN } from './hex.ts'
 
 export const UNIT_TYPES = {
   infantry:   { name: '步兵', atk: 18, hp: 100, range: 1, every: 2, cooldown: 3 },
@@ -15,7 +15,7 @@ export function spawnUnit(side, type, q, r) {
 }
 
 /** 奇数行偏移网格下第 r 行的 q 范围是 [-floor(r/2), cols-1-floor(r/2)] */
-export function createBattle(cells, cols, seedTypes = { red: ['infantry', 'infantry', 'armor', 'armor', 'infantry', 'artillery'], blue: ['infantry', 'armor', 'armor', 'infantry', 'artillery', 'infantry'] }) {
+export function createBattle(cells: HexGrid, cols, seedTypes = { red: ['infantry', 'infantry', 'armor', 'armor', 'infantry', 'artillery'], blue: ['infantry', 'armor', 'armor', 'infantry', 'artillery', 'infantry'] }) {
   const units = []
   seedTypes.red.forEach((t, i) => { const r = 3 + i; units.push(spawnUnit('red', t, -Math.floor(r / 2) + 1, r)) })
   seedTypes.blue.forEach((t, i) => { const r = 3 + i; units.push(spawnUnit('blue', t, cols - 2 - Math.floor(r / 2), r)) })
@@ -27,14 +27,14 @@ export function createBattle(cells, cols, seedTypes = { red: ['infantry', 'infan
   return { units, tick: 0, cols }
 }
 
-export function isFree(cells, units, unit, h) {
+export function isFree(cells: HexGrid, units, unit, h) {
   const c = cellAt(cells, h)
   if (!c || c.terrain === TERRAIN.WATER) return false
   return !units.some((o) => o !== unit && o.hp > 0 && o.q === h.q && o.r === h.r)
 }
 
 /** 推进一步，返回本步产生的事件（含 tick、side、type、text、坐标） */
-export function stepBattle(cells, battle, random = Math.random) {
+export function stepBattle(cells: HexGrid, battle, random = Math.random) {
   const t = ++battle.tick
   const events = []
   const alive = battle.units.filter((u) => u.hp > 0)
@@ -81,7 +81,7 @@ export const verdictOf = (battle) => {
 }
 
 /** 录制一场战斗为若干切片：每 sliceTicks 步聚合为一个切片，并附带该切片末的单位快照 */
-export function recordBattle(cells, cols, steps, sliceTicks, random = Math.random) {
+export function recordBattle(cells: HexGrid, cols, steps, sliceTicks, random = Math.random) {
   const battle = createBattle(cells, cols)
   const slices = []
   let cur = []

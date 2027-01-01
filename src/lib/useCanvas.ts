@@ -7,7 +7,7 @@ import { useLinkStore } from '@/stores/link'
  * - requestAnimationFrame 循环 + FPS 统计，并回写全局 store
  * - 主题变化时触发重绘（绘制函数从 CSS 变量取色）
  */
-export function useCanvas(canvasRef, { continuous = true, onFrame, name = '' } = {}) {
+export function useCanvas(canvasRef, { continuous = true, onFrame, name = '' }: {continuous?: boolean; name?: string; onFrame?: (ctx: CanvasRenderingContext2D, width: number, height: number, time: number) => void} = {}) {
   const store = useLinkStore()
   const fps = ref(0)
   const size = ref({ w: 0, h: 0 })

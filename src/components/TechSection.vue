@@ -14,7 +14,7 @@
   </section>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import TechTree from '@/components/TechTree.vue'
 import TechMatrix from '@/components/TechMatrix.vue'
 </script>

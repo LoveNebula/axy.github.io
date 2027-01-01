@@ -101,7 +101,7 @@
   </q-page>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { labPath } from '@/lib/lab'
 import { computed, defineAsyncComponent, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

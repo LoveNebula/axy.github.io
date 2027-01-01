@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { buildGrid, reachable, findPath, cellAt, hexToPixel, pixelToHex } from '../src/lib/hex.js'
+import { buildGrid, reachable, findPath, cellAt, hexToPixel, pixelToHex } from '../src/lib/hex.ts'
 let total = 0
 for (const flat of [false,true]) {
   const cells = buildGrid(14,10,flat)

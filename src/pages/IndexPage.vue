@@ -11,7 +11,7 @@
   </q-page>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import HeroSection from '@/components/HeroSection.vue'
 import KpiBar from '@/components/KpiBar.vue'
 import CaseExplorer from '@/components/CaseExplorer.vue'

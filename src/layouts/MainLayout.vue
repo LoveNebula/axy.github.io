@@ -65,7 +65,7 @@
   </q-layout>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import ContourCanvas from '@/components/ContourCanvas.vue'
 import SceneControls from '@/components/SceneControls.vue'
 import MusicPlayer from '@/components/MusicPlayer.vue'

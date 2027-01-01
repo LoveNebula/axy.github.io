@@ -2,7 +2,7 @@
   <canvas ref="canvas" class="case-graph" :style="{ height }" @mousemove="onMove" @mouseleave="onLeave" @click="onClick" />
 </template>
 
-<script setup>
+<script setup lang="ts">
 // 案例关系图：节点 = 案例，边 = 共享技术数量（d3-force 布局 + Canvas 渲染）
 // 与全局 store 双向联动：悬停 / 点击节点会改变全局焦点，而全局焦点又会反过来影响节点高亮。
 import { onUnmounted, onMounted, shallowRef, watch } from 'vue'

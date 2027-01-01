@@ -4,7 +4,7 @@
 
 > **文档状态：研究提案。** 基于现有 SSE 回放演示整理。以下架构、接口、实验参数和工程量均为设计设想，尚未实现或实测。暂定名称为 Nebula Replay Engine（星云回放引擎）。
 
-[在线实验室](https://lovenebula.github.io/axy.github.io/#/lab/sse) · [现有回放组件](../src/demos/SseReplayDemo.vue) · [录制逻辑](../src/lib/battle.js) · [实验室配置](../src/data/labs.js)
+[在线实验室](https://lovenebula.github.io/axy.github.io/#/lab/sse) · [现有回放组件](../src/demos/SseReplayDemo.vue) · [录制逻辑](../src/lib/battle.ts) · [实验室配置](../src/data/labs.ts)
 
 ## 研究目标
 

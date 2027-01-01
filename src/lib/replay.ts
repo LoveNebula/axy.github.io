@@ -1,5 +1,5 @@
-import { buildGrid } from './hex.js'
-import { recordBattle } from './battle.js'
+import { buildGrid } from './hex.ts'
+import { recordBattle } from './battle.ts'
 
 export function fixture() {
   let seed = 42

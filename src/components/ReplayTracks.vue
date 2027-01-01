@@ -1,5 +1,5 @@
 <template><div ref="host" class="track-map"></div></template>
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -7,7 +7,8 @@ import { buildGrid } from '@/lib/hex'
 import { position, terrainLayer, gridBounds } from '@/lib/hexTiles'
 import { useLinkStore } from '@/stores/link'
 const store = useLinkStore()
-const props = defineProps({ frames: Array, index: Number, initial: Array })
+type Unit = {q:number; r:number; hp:number; type:string; side:string}
+const props = defineProps<{frames:{units:Unit[]}[]; index:number; initial:Unit[]}>()
 const host = ref(null)
 let map, terrain, observer
 const tracks = []

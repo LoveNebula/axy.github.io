@@ -170,7 +170,7 @@
   </DemoFrame>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { param, labKey } from '@/lib/lab'
 import { inject } from 'vue'
 import MonitorGlobe from '@/components/MonitorGlobe.vue'

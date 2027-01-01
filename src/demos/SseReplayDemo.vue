@@ -120,7 +120,7 @@
   </DemoFrame>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { param } from '@/lib/lab'
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import DemoFrame from '@/components/DemoFrame.vue'
@@ -282,7 +282,8 @@ function toggleSource() {
 }
 onBeforeUnmount(() => stream?.close())
 
-function advance(dt) {
+let lastT = 0
+function advance(dt: number) {
   model.serverAcc += dt
   while (model.serverAcc >= sliceMs.value) {
     model.serverAcc -= sliceMs.value
@@ -310,8 +311,8 @@ const { fps } = useCanvas(canvas, {
   continuous: true,
   name: 'SSE 回放',
   onFrame(ctx, w, h, t) {
-    const dt = Math.min(50, t - (advance.lastT || t))
-    advance.lastT = t
+    const dt = Math.min(50, t - (lastT || t))
+    lastT = t
     Object.assign(view, fitGrid(w, h, cells.value, false))
     if (running.value) advance(dt * speed.value)
     const s = currentSlice.value

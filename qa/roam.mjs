@@ -1,7 +1,7 @@
 import puppeteer from 'puppeteer-core'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {itinerary} from '../src/lib/itinerary.js'
+import {itinerary} from '../src/lib/itinerary.ts'
 
 for(const id of ['S1','S2','S3','P1','P2','P3']){
   const r=itinerary(JSON.parse(readFileSync('public/field/routes/'+id+'.json')))

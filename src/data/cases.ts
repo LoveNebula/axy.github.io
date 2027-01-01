@@ -10,7 +10,7 @@ export const cases = [
     color: '#5b8cff',
     status: '持续迭代',
     role: '全栈开发',
-    lesson: '回放与实时推演必须共用同一套规则，否则两套实现很快会漂移。本站让沙盘与 SSE 回放都跑在 lib/battle.js 上，正是出于这个教训。',
+    lesson: '回放与实时推演必须共用同一套规则，否则两套实现很快会漂移。本站让沙盘与 SSE 回放都跑在 lib/battle.ts 上，正是出于这个教训。',
     demo: 'WargameDemo',
     demoTitle: '实时推演沙盘',
     demoDesc: '红蓝双方在六边形地形上自主机动与交火。点击单位查看状态，调节推演速度，事件流实时写入右侧战报。',

@@ -43,7 +43,7 @@ export function comparison(C, viewer) {
   const original = viewer.scene.splitPosition
   const urls = []
   async function add(key, image, extent, signal) {
-    const blob = await new Promise(resolve => image.toBlob(resolve))
+    const blob = await new Promise<Blob>(resolve => image.toBlob(resolve))
     signal.throwIfAborted()
     const url = URL.createObjectURL(blob)
     urls.push(url)

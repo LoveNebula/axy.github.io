@@ -16,7 +16,7 @@ export function gridBounds(cols, rows, flat) {
 }
 
 // Iterate only offset rows/columns intersecting this tile, including edge hexes.
-export function terrainLayer(cells, cols, rows, flat, labels, counted) {
+export function terrainLayer(cells, cols, rows, flat, labels, counted?: () => void) {
   const bounds = gridBounds(cols, rows, flat)
   const layer = L.gridLayer({ bounds, noWrap: true, keepBuffer: 1, updateWhenIdle: false })
   layer.createTile = ({ x, y, z }) => {
@@ -32,7 +32,7 @@ export function terrainLayer(cells, cols, rows, flat, labels, counted) {
     const pal = palette()
     const paths = Array.from({length: 4}, () => new Path2D())
     const corners = hexCorners({x:0,y:0}, size * .96, flat)
-    const text = []
+    const text: [string, number, number][] = []
     for (let col = Math.max(0, Math.floor(left / dx) - 1); col < cols && col * dx <= left + 256 + size; col++) {
       for (let row = Math.max(0, Math.floor(top / dy) - 1); row < rows && row * dy <= top + 256 + size; row++) {
         const q = flat ? col : col - (row >> 1)

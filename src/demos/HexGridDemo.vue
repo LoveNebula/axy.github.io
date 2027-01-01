@@ -38,7 +38,7 @@
   </DemoFrame>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { param } from '@/lib/lab'
 import { triggerRef, computed, onMounted, onBeforeUnmount, reactive, shallowRef, ref, watch } from 'vue'
 import DemoFrame from '@/components/DemoFrame.vue'
@@ -69,7 +69,7 @@ let map, terrain, observer
 const canvas = ref(null)
 const cells = shallowRef(buildGrid(cols.value, rows.value, flat.value))
 const hover = ref(null)
-const marks = reactive({ start: { q: 0, r: 2 }, goal: { q: 13, r: 14 } })
+const marks = reactive({ pending: false, start: { q: 0, r: 2 }, goal: { q: 13, r: 14 } })
 const result = reactive({ path: [], visited: 0, ms: 0 })
 const view = { size: 18, ox: 0, oy: 0 }
 let brushing = false
@@ -208,7 +208,7 @@ const { fps, requestDraw } = useCanvas(canvas, {
       ctx.fillStyle = alpha('#22d3ee', .48 - .36 * cost / radius.value)
       ctx.fill()
     }
-    for (const [cell,label] of [[marks.start,'起'],[marks.goal,'终']]) {
+    for (const [cell,label] of [[marks.start,'起'],[marks.goal,'终']] as const) {
       if (!cell) continue
       const p = hexToPixel(cell,view.size,flat.value)
       ctx.fillStyle = label === '起' ? '#22d3ee' : '#fbbf24'

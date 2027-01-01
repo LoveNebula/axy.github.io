@@ -77,14 +77,14 @@ await sleep(300)
 check('联动·移除过滤后恢复全部案例', await page.evaluate(() => [...document.querySelectorAll('.case-row')].filter((r) => !r.classList.contains('hidden')).length === 7))
 
 // 5. 联动四：时间轴阶段 → 案例高亮
-await page.evaluate(() => document.querySelectorAll('.phase-card')[2]?.click())
+await page.evaluate(() => document.querySelector('[data-phase=p3]').click())
 await sleep(300)
 const phaseDim = await page.evaluate(() => ({
   dim: [...document.querySelectorAll('.case-row')].filter((r) => r.classList.contains('is-dim')).length,
   badge: document.querySelector('.link-badge')?.textContent.trim() || '',
 }))
-check('联动·选择阶段后无关案例变暗并显示联动计数', phaseDim.dim === 4 && phaseDim.badge.includes('联动'), JSON.stringify(phaseDim))
-await page.evaluate(() => document.querySelectorAll('.phase-card')[2]?.click())
+check('联动·选择阶段后无关案例变暗并显示联动计数', phaseDim.dim === 4 && phaseDim.badge.includes('1 项联动'), JSON.stringify(phaseDim))
+await page.evaluate(() => document.querySelector('[data-phase=p3]').click())
 
 // 6. 联动五：搜索
 await page.evaluate(() => {

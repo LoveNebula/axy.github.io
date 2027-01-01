@@ -57,7 +57,7 @@
   </DemoFrame>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { param } from '@/lib/lab'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { quadtree } from 'd3-quadtree'
@@ -80,7 +80,8 @@ const brushMode = param('brushMode', false)
 const showLinks = param('showLinks', true)
 const transform = reactive({ k: 1, x: 0, y: 0 })
 const hovered = shallowRef(null)
-const selected = reactive(new Set())
+type GraphNode = {id:number; cluster:string; degree:number; r:number; x?:number; y?:number}
+const selected = reactive(new Set<GraphNode>())
 const renderMs = ref(0)
 const simActive = ref(false)
 const nodes = shallowRef([])
@@ -124,7 +125,7 @@ function build(n) {
     const local = []
     groups.set(cid, local)
     for (let i = 0; i < share; i++) {
-      const node = { id: ++id, cluster: cid, degree: 0, r: 1 }
+      const node:GraphNode = { id: ++id, cluster: cid, degree: 0, r: 1 }
       const angle = i * 2.39996
       const radius = Math.sqrt(i) * 5
       node.x = centers[cid].x + Math.cos(angle) * radius
@@ -153,7 +154,7 @@ function build(n) {
   links.value = edges
   counts.value = cnt
 
-  worker = new Worker(new URL('../lib/graph.worker.js', import.meta.url), { type: 'module' })
+  worker = new Worker(new URL('../lib/graph.worker.ts', import.meta.url), { type: 'module' })
   worker.onmessage = ({ data: { positions, done } }) => {
     for (let i = 0; i < list.length; i++) {
       list[i].x = positions[2 * i]

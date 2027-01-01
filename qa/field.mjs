@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {fieldGrid} from '../src/lib/field.js'
+import {fieldGrid} from '../src/lib/field.ts'
 const w=9,h=7
 const box=[-4.5/111195,-3.5/111195,4.5/111195,3.5/111195]
 const data=Array.from({length:w*h},(_,i)=>100+i%w)
@@ -20,7 +20,7 @@ data[3*w+4]=0
 assert.ok(Number.isNaN(g.profile(a,b,51)[25].values[0]))
 assert.ok(Number.isNaN(g.terrain(5,3).slope))
 console.log('field geometry passed')
-import { contourLines } from '../src/lib/contours.js'
+import { contourLines } from '../src/lib/contours.ts'
 const plane={z:(x,y)=>100+4*x}
 const contours=contourLines(plane,[2,1,8,7],5)
 assert.deepEqual(contours.map(l=>l.height),[110,115,120,125,130])

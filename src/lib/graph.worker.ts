@@ -11,7 +11,7 @@ function step() {
     positions[2 * i] = nodes[i].x
     positions[2 * i + 1] = nodes[i].y
   }
-  self.postMessage({ positions, done }, [positions.buffer])
+  self.postMessage({ positions, done }, {transfer: [positions.buffer]})
   if (running && !done) timer = setTimeout(step, 16)
 }
 

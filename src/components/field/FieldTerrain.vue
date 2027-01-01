@@ -22,7 +22,7 @@
               {{item.name}}<em>{{!options[item.id] && states[item.id]==='已加载'?'':states[item.id]}}</em>
             </label>
             <label v-if="item.id==='site' && options.site" class="alpha">透明度
-              <input type="range" min="0" max="100" :value="100-options.opacity" @input="options.opacity=100-Number($event.target.value)"/>{{100-options.opacity}}%
+              <input type="range" min="0" max="100" :value="100-options.opacity" @input="options.opacity=100-Number(($event.target as HTMLInputElement).value)"/>{{100-options.opacity}}%
             </label>
           </template>
         </template>
@@ -32,7 +32,7 @@
     <span v-if="status" class="state">{{status}}</span>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { inject, reactive, onMounted, onBeforeUnmount, ref, watch, computed } from 'vue'
 import {drawContours} from '@/lib/contours'
 import { loadCesium } from '@/lib/monitor/cesium'
@@ -40,7 +40,7 @@ import { FIELD_LAYER_URLS } from '@/lib/fieldLayers'
 const props=defineProps({analysis:Object,grid:Object, samples:Array, point:Object, pending:Object, texture:Object, cleared:Boolean, mode:String})
 const emit=defineEmits(['pick','fallback','actual','move','ready','overview'])
 const host=ref(null), status=ref('正在构建实习区高程网格…')
-const options=inject('fieldLayers')
+const options=inject<{real:boolean; opacity:number; site:boolean; dem:boolean; model:boolean; img:boolean; cva:boolean}>('fieldLayers')!
 const entries=[
   {id:'img',name:'天地图影像',group:'影像数据'},
   {id:'cva',name:'天地图注记'},
@@ -49,7 +49,8 @@ const entries=[
   {id:'model',name:'坝上实习基地模型',group:'模型图层'}
 ]
 const opened=ref(false), connecting=ref(false), ready=ref(false)
-const states=reactive({}), urls={}, layers={}
+const states=reactive<Record<string,string>>({}), urls: Record<string,string>={}
+const layers: {dem?: import('cesium').CesiumTerrainProvider; model?: import('cesium').Cesium3DTileset; site?: import('cesium').ImageryLayer; cva?: import('cesium').ImageryLayer; img?: import('cesium').ImageryLayer}={}
 const actual=computed(()=>ready.value && options.real)
 const raised=computed(()=>actual.value && options.dem && states.dem==='已加载')
 let ellipsoid,preview

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { fixture, encode, restoreFrame, advanceQueues } from '../src/lib/replay.js'
+import { fixture, encode, restoreFrame, advanceQueues } from '../src/lib/replay.ts'
 const data = fixture()
 assert.deepEqual(data.slices, fixture().slices)
 assert.equal(data.slices.length, 120)

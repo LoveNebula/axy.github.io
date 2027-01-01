@@ -34,7 +34,7 @@
       </template>
     </div>
     <div v-if="ready && !custom" class="dates">
-      <button v-for="(period,i) in periods" :key="period.date" :class="{chosen: single === i}" @click="single = i">{{ period.date }}</button>
+      <button v-for="(period,i) in periods" :key="period.date" :class="{chosen: single === i}" @click="single = Number(i)">{{ period.date }}</button>
       <button :class="{chosen: single < 0}" @click="single = -1">卷帘</button>
     </div>
     <div class="row justify-between items-center q-mt-xs text-caption dim">
@@ -51,7 +51,7 @@
         依次选择两期覆盖同一区域的正北向 WGS84 影像，限 8 位 RGB，每幅不超过 4096 × 4096。文件仅在浏览器解码。
         <div class="row items-center q-gutter-sm q-mt-xs">
           <q-btn v-for="(f,i) in files" :key="i" dense outline no-caps :label="(i ? 'B' : 'A') + ' · ' + (f?.name || '选择文件')" :disable="busy">
-            <input type="file" accept=".tif,.tiff" class="file" :aria-label="i ? '影像 B' : '影像 A'" @change="files[i] = $event.target.files[0]">
+            <input type="file" accept=".tif,.tiff" class="file" :aria-label="i ? '影像 B' : '影像 A'" @change="files[i] = ($event.target as HTMLInputElement).files[0]">
           </q-btn>
           <q-btn dense unelevated color="primary" label="对比" :disable="!files[0] || !files[1] || !ready" :loading="busy" @click="compareFiles" />
         </div>
@@ -61,7 +61,7 @@
   </section>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { param } from '@/lib/lab'

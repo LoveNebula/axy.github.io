@@ -59,7 +59,7 @@
   </header>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
 import { cases } from '@/data/cases'
 import { useLinkStore } from '@/stores/link'

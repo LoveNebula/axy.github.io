@@ -5,7 +5,7 @@
   </DemoFrame>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, watch } from 'vue'
 import DemoFrame from '@/components/DemoFrame.vue'
 import { param } from '@/lib/lab'

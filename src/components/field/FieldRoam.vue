@@ -52,12 +52,12 @@
           <line v-for="s in track.stations" :key="s.name" :x1="1000*s.metres/track.total" :x2="1000*s.metres/track.total" y1="0" y2="100" stroke="#ffffff42" stroke-dasharray="3 4"/>
         </svg>
         <div class="cursor" :style="{left:100*metres/track.total+'%'}"/>
-        <input type="range" aria-label="沿高程图定位" min="0" :max="track.total" step="any" :value="metres" @input="jump(+$event.target.value)"/>
+        <input type="range" aria-label="沿高程图定位" min="0" :max="track.total" step="any" :value="metres" @input="jump(+($event.target as HTMLInputElement).value)"/>
       </div>
     </footer>
   </section>
 </template>
-<script setup>
+<script setup lang="ts">
 import { ref,shallowRef,computed,watch,onBeforeUnmount,onMounted } from 'vue'
 import FieldTerrain from './FieldTerrain.vue'
 import {itinerary} from '@/lib/itinerary'

@@ -50,7 +50,7 @@
   </section>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import SceneControls from './SceneControls.vue'
 import { ref } from 'vue'
 import { useLinkStore } from '@/stores/link'

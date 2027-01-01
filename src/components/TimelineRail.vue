@@ -43,7 +43,7 @@
             <span class="faint mono">阶段 {{ p.index }} / {{ phases.length }}</span>
           </template>
 
-          <q-card flat bordered class="tl-card lk" :class="{ active: store.activePhaseId === p.id }"
+          <q-card flat bordered class="tl-card lk" :data-phase="p.id" :class="{ active: store.activePhaseId === p.id }"
             @click="store.setPhase(p.id)">
             <q-card-section class="q-pa-md">
               <p class="tl-desc">{{ p.desc }}</p>
@@ -74,7 +74,7 @@
   </section>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import { useLinkStore } from '@/stores/link'
 import { phases } from '@/data/phases'

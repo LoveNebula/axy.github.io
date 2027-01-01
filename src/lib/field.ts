@@ -54,9 +54,9 @@ export function fieldGrid(layers) {
       if(arc){
         const q=arc.interpolateUsingFraction(t)
         const p=pixel(C.Math.toDegrees(q.longitude),C.Math.toDegrees(q.latitude))
-        return {...sample(p.x,p.y),distance:t*length}
+        return {...sample(p.x,p.y),grade:0,distance:t*length}
       }
-      return {...sample(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t),distance:t*length}
+      return {...sample(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t),grade:0,distance:t*length}
     })
     points.forEach((p,i)=>{
       const left=points[Math.max(0,i-1)], right=points[Math.min(n-1,i+1)]

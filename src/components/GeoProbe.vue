@@ -10,7 +10,7 @@
     </div>
   </q-expansion-item>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, reactive } from 'vue'
 const points = reactive([{ lon: 116.4, lat: 39.9 }, { lon: 121.47, lat: 31.23 }])
 const rad = deg => deg * Math.PI / 180

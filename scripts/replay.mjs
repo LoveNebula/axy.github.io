@@ -1,4 +1,4 @@
-import { fixture, encode } from '../src/lib/replay.js'
+import { fixture, encode } from '../src/lib/replay.ts'
 const recording = fixture()
 const frames = encode(recording)
 export function stream(req, res) {

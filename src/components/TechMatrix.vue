@@ -33,7 +33,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { useLinkStore } from '@/stores/link'
 import { cases } from '@/data/cases'
 import { techs, techCategories } from '@/data/techs'

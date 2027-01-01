@@ -27,7 +27,7 @@
             <q-select v-else-if="field.options" v-model="settings[key]" dense outlined emit-value map-options :label="field.label" :options="choices(field)" />
             <template v-else>
               <div class="row justify-between">{{ field.label }}<b class="mono">{{ settings[key] }}</b></div>
-              <q-slider v-model="settings[key]" :min="field.min" :max="field.max" :step="field.step" :aria-label="field.label" snap />
+              <q-slider :model-value="Number(settings[key])" @update:model-value="settings[key] = $event" :min="field.min" :max="field.max" :step="field.step" :aria-label="field.label" snap />
             </template>
           </div>
           <q-separator class="q-my-md" />
@@ -86,7 +86,7 @@
   </q-layout>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, defineAsyncComponent, defineComponent, h, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useQuasar } from 'quasar'
@@ -107,13 +107,13 @@ const LabStage = defineComponent({
 const route = useRoute()
 const store = useLinkStore()
 const $q = useQuasar()
-const id = computed(() => route.params.id || 'graph')
+const id = computed(() => String(route.params.id || 'graph') as keyof typeof labs)
 const lab = computed(() => labs[id.value])
 const demoName = computed(() => id.value === 'canvas' ? 'ParticleDemo' : getCase(lab.value.caseId).demo)
 const drawer = ref($q.screen.width > 1340)
 const full = ref(false)
 const revision = ref(0)
-const settings = ref({})
+const settings = ref<Record<string, string | number | boolean>>({})
 const file = ref(null)
 const tab = ref('perf')
 const source = ref('')
@@ -153,14 +153,14 @@ watch(() => ({ ...settings.value }), (next, prev) => {
     if (prev[key] !== value) log(lab.value.fields[key].label + ' → ' + (lab.value.fields[key].options?.[value] ?? value))
   }
 })
-const sources = import.meta.glob(['../lib/graph.worker.js','../lib/hex.js','../lib/battle.js','../lib/replay.js','../lib/itinerary.js','../components/field/FieldRoam.vue','../lib/contours.js','../lib/field.js','../components/field/Transect.vue','../components/field/FieldTerrain.vue','../demos/ParticleDemo.vue','../components/MonitorGlobe.vue'], { query: '?raw', import: 'default' })
+const sources = import.meta.glob(['../lib/graph.worker.ts','../lib/hex.ts','../lib/battle.ts','../lib/replay.ts','../lib/itinerary.ts','../components/field/FieldRoam.vue','../lib/contours.ts','../lib/field.ts','../components/field/Transect.vue','../components/field/FieldTerrain.vue','../demos/ParticleDemo.vue','../components/MonitorGlobe.vue'], { query: '?raw', import: 'default' })
 watch([tab, id], async (_, __, cleanup) => {
   if (tab.value !== 'source') return
   let stale = false
   cleanup(() => { stale = true })
   source.value = '正在加载…'
   try {
-    const files = id.value === 'field' ? ['lib/itinerary.js','components/field/FieldRoam.vue',lab.value.source,'components/field/Transect.vue','lib/field.js','components/field/FieldTerrain.vue'] : [lab.value.source]
+    const files = id.value === 'field' ? ['lib/itinerary.ts','components/field/FieldRoam.vue',lab.value.source,'components/field/Transect.vue','lib/field.ts','components/field/FieldTerrain.vue'] : [lab.value.source]
     const text = (await Promise.all(files.map(async f => (files.length>1?'// src/'+f+'\n':'') + await sources['../'+f]()))).join('\n\n')
     if (!stale) source.value = text
   } catch {

@@ -7,7 +7,7 @@
         <q-icon v-else name="music_note" size="20px" />
       </div>
       <div class="mini-info">
-        <div class="mini-title">{{ cur?.name || '未在播放' }}</div>
+        <div class="mini-title">{{ cur?.name || (loading ? '加载歌单中…' : '选择音乐') }}</div>
         <div class="mini-artist">{{ cur?.artist || '点击展开歌单' }}</div>
       </div>
       <q-btn round dense flat :icon="playing ? 'pause' : 'play_arrow'" color="white" class="mini-play" @click.stop="toggle" />
@@ -30,6 +30,12 @@
           <q-btn round dense flat icon="close" @click="panel = false" />
         </div>
 
+        <div class="source-row">
+          <input hidden type="file" accept="audio/*" multiple ref="picker" @change="importAudio" />
+          <q-btn dense flat color="primary" icon="folder_open" label="本地音乐" @click="picker.click()" />
+          <q-btn dense flat :disable="loading" icon="refresh" :label="loading ? '加载中' : '刷新歌单'" @click="load" />
+        </div>
+        <div v-if="error" class="err" role="alert">{{ error }}</div>
         <!-- 进度条 -->
         <div class="progress-row">
           <span class="mono time">{{ fmtTime(current) }}</span>
@@ -41,7 +47,7 @@
         <div class="controls row items-center justify-center q-gutter-sm">
           <q-btn round dense flat icon="skip_previous" @click="prev" />
           <q-btn round unelevated color="primary" :icon="playing ? 'pause' : 'play_arrow'" size="16px" @click="toggle" />
-          <q-btn round dense flat icon="skip_next" @click="next" />
+          <q-btn round dense flat icon="skip_next" @click="next(false)" />
         </div>
         <div class="mode row items-center justify-center q-mt-sm q-gutter-xs">
           <q-btn dense flat size="sm" :color="mode === 'list' ? 'primary' : 'grey'" icon="repeat" @click="cycleMode">
@@ -59,7 +65,7 @@
 
         <!-- 歌单列表 -->
         <div class="list-label">歌单 <span class="faint">· {{ tracks.length }} 首</span></div>
-        <q-scroll-area class="track-list">
+        <q-scroll-area v-if="tracks.length" class="track-list">
           <div class="track" v-for="(t, i) in tracks" :key="t.id" @click="playAt(i)" :class="{ 'playing-item': i === idx }">
             <span class="mono idx-num" :class="{ cur: i === idx }">{{ i === idx && playing ? '♪' : i + 1 }}</span>
             <span class="t-name" :class="{ cur: i === idx }">{{ t.name }}</span>
@@ -67,16 +73,19 @@
           </div>
         </q-scroll-area>
 
-        <div v-if="error" class="err">{{ error }}</div>
+
       </div>
     </transition>
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
-// Meting API 公开实例（聚合网易云/QQ/酷狗，支持 CORS，无需密钥）
+// 自建网易云后端（Vercel 部署，解锁 VIP 完整版）。部署后填入你的 API 地址
+// 留空 '' 时降级为公开 Meting 实例（仅 30 秒试听）
+const API_BASE: string = ''
+// 公开 Meting 实例（降级备用）
 const METING = 'https://api.injahow.cn/meting'
 // 默认歌单（用户网易云歌单 ID）
 const PLAYLIST_ID = '472415090'
@@ -92,58 +101,153 @@ const current = ref(0)
 const duration = ref(0)
 const mode = ref('list') // list | one | random
 const error = ref('')
+const picker = ref(null)
+const loading = ref(false)
 let audio = null
+let generation = 0
+let selection = 0
+function release() {
+  selection++
+  const old = audio
+  audio = null
+  old?.pause()
+  old?.removeAttribute('src')
+  old?.load()
+  playing.value = false
+  current.value = duration.value = 0
+}
+function replaceTracks(list) {
+  release()
+  for (const track of tracks.value) if (track.local) URL.revokeObjectURL(track.url)
+  tracks.value = list
+  idx.value = 0
+  error.value = ''
+}
+function importAudio(event: Event) {
+  const input = event.target as HTMLInputElement
+  const files = Array.from(input.files)
+  if (!files.length) return
+  generation++
+  loading.value = false
+  replaceTracks(files.map(file => {
+    const url = URL.createObjectURL(file)
+    return { id: url, url, local: true, name: file.name, artist: '本地音乐' }
+  }))
+  input.value = ''
+  playAt(0)
+}
 
 const cur = computed(() => tracks.value[idx.value] || null)
 
 const modeLabel = computed(() => ({ list: '列表循环', one: '单曲循环', random: '随机播放' }[mode.value]))
 
+// 拉歌单：优先自建后端（完整版），失败则降级 Meting（试听）
 async function load() {
+  const request = ++generation
+  loading.value = true
   error.value = ''
   try {
-    const ctrl = new AbortController()
-    const timer = setTimeout(() => ctrl.abort(), 10000)
-    const res = await fetch(`${METING}/?type=playlist&id=${PLAYLIST_ID}&server=${SERVER}`, { signal: ctrl.signal })
-    clearTimeout(timer)
-    if (!res.ok) throw new Error('HTTP ' + res.status)
-    const data = await res.json()
-    if (Array.isArray(data) && data.length) {
-      tracks.value = data
-        .filter((t) => t.url)
-        .map((t, i) => ({ ...t, id: t.id || 't' + i }))
-    } else {
-      error.value = '歌单为空或加载失败'
-    }
-  } catch {
-    error.value = '无法连接音乐服务，请稍后重试'
+    let list = API_BASE ? await loadFromSelfHost() : false
+    if (request !== generation) return
+    if (!list) list = await loadFromMeting()
+    if (request !== generation) return
+    if (list?.length) replaceTracks(list)
+    else error.value = '在线歌单暂不可用，可刷新或选择本地音乐。'
+  } finally {
+    if (request === generation) loading.value = false
   }
 }
 
-function ensureAudio() {
-  if (audio) return
-  audio = new Audio()
-  audio.preload = 'none'
-  audio.volume = volume.value / 100
-  audio.addEventListener('timeupdate', () => { current.value = audio.currentTime })
-  audio.addEventListener('loadedmetadata', () => { duration.value = audio.duration || 0 })
-  audio.addEventListener('play', () => { playing.value = true })
-  audio.addEventListener('pause', () => { playing.value = false })
-  audio.addEventListener('ended', () => next(true))
-  audio.addEventListener('error', () => { if (tracks.value.length) next(true) })
+// 自建后端：/playlist/detail 拿歌曲列表（url 播放时懒加载）
+async function loadFromSelfHost() {
+  try {
+    const res = await fetch(`${API_BASE}/playlist/detail?id=${PLAYLIST_ID}`, { signal: AbortSignal.timeout(10000) })
+    if (!res.ok) throw new Error('HTTP ' + res.status)
+    const data = await res.json()
+    const list = data?.playlist?.tracks || data?.tracks
+    if (Array.isArray(list) && list.length) {
+      return list.map((t, i) => ({
+        id: t.id || 't' + i,
+        name: t.name || '未知歌曲',
+        artist: (t.ar || []).map((a) => a.name).join(' / ') || (t.artists || []).map((a) => a.name).join(' / ') || '未知歌手',
+        pic: t.al?.picUrl || t.album?.picUrl || '',
+        url: '' // 播放时懒加载完整版 url
+      }))
+    }
+  } catch { /* 降级到 Meting */ }
+  return false
 }
 
-function playAt(i) {
-  idx.value = i
+// Meting 降级：直接拿带 url 的列表（但多为试听片段）
+async function loadFromMeting() {
+  try {
+    const res = await fetch(`${METING}/?type=playlist&id=${PLAYLIST_ID}&server=${SERVER}`, { signal: AbortSignal.timeout(10000) })
+    if (!res.ok) throw new Error('HTTP ' + res.status)
+    const data = await res.json()
+    if (Array.isArray(data) && data.length) {
+      return data
+        .filter((t) => t.url)
+        .map((t, i) => ({ ...t, id: t.id || 't' + i }))
+    }
+  } catch { return [] }
+}
+
+async function startAudio(player) {
+  error.value = ''
+  try { await player.play() }
+  catch {
+    if (audio === player && !player.error) error.value = '播放未开始，请再次点击播放。'
+  }
+}
+async function playAt(i) {
   const t = tracks.value[i]
-  if (!t) return
-  ensureAudio()
-  audio.src = t.url
-  audio.play().catch(() => { error.value = '播放失败，该曲目可能受版权限制' })
+  if (!t) { panel.value = true; return }
+  release()
+  idx.value = i
+  const request = selection
+  error.value = ''
+  // 自建后端模式下，url 为空需懒加载完整版音频
+  if (API_BASE && !t.url) {
+    const url = await fetchSongUrl(t.id)
+    if (request !== selection) return
+    if (!url) { error.value = '获取音频失败，该曲目可能受版权限制'; return }
+    t.url = url
+  }
+  const player = new Audio()
+  audio = player
+  const listen = (event, fn) => player.addEventListener(event, () => {
+    if (player === audio) fn()
+  })
+  player.volume = volume.value / 100
+  listen('timeupdate', () => { current.value = player.currentTime })
+  listen('durationchange', () => { duration.value = Number.isFinite(player.duration) ? player.duration : 0 })
+  listen('playing', () => { playing.value = true; error.value = '' })
+  listen('pause', () => { playing.value = false })
+  listen('ended', () => next(true))
+  listen('error', () => {
+    playing.value = false
+    panel.value = true
+    error.value = '当前音频无法播放，请重试、切歌或选择本地文件。'
+  })
+  player.src = t.url
+  await startAudio(player)
+}
+
+// 自建后端：/song/url 拿完整版音频直链
+async function fetchSongUrl(id) {
+  try {
+    const res = await fetch(`${API_BASE}/song/url?id=${id}&br=320000`, { signal: AbortSignal.timeout(10000) })
+    if (!res.ok) return ''
+    const data = await res.json()
+    return data?.data?.[0]?.url || ''
+  } catch {
+    return ''
+  }
 }
 
 function toggle() {
-  if (!audio || !audio.src) return playAt(idx.value)
-  if (audio.paused) audio.play().catch(() => {})
+  if (!audio || audio.error) return playAt(idx.value)
+  if (audio.paused) startAudio(audio)
   else audio.pause()
 }
 
@@ -156,7 +260,7 @@ function next(auto = false) {
     n = idx.value
   } else {
     n = idx.value + 1
-    if (n >= tracks.value.length) n = mode.value === 'list' ? 0 : idx.value
+    if (n >= tracks.value.length) n = 0
   }
   playAt(n)
 }
@@ -182,7 +286,7 @@ function fmtTime(s) {
 const fmtDur = () => (duration.value ? fmtTime(duration.value) : '--:--')
 
 onMounted(load)
-onUnmounted(() => { if (audio) { audio.pause(); audio.src = '' } })
+onUnmounted(() => { generation++; replaceTracks([]) })
 </script>
 
 <style scoped lang="scss">
@@ -208,10 +312,10 @@ onUnmounted(() => { if (audio) { audio.pause(); audio.src = '' } })
 .mini-play { flex: none; }
 
 .panel {
-  position: absolute; left: 0; bottom: 60px; width: 320px; max-height: 70vh;
+  position: absolute; left: 0; bottom: 60px; width: 320px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 96px);
   display: flex; flex-direction: column;
   background: var(--card); border: 1px solid var(--border); border-radius: 18px;
-  box-shadow: var(--shadow-lg); overflow: hidden;
+  box-shadow: var(--shadow-lg); overflow: auto;
 }
 .panel-head { display: flex; align-items: center; gap: 12px; padding: 16px 16px 8px; }
 .cover.big { width: 56px; height: 56px; }
@@ -226,7 +330,9 @@ onUnmounted(() => { if (audio) { audio.pause(); audio.src = '' } })
 .vol { color: var(--text-dim); }
 
 .list-label { padding: 12px 16px 6px; font-size: 12px; font-weight: 700; color: var(--text-dim); flex: none; }
-.track-list { flex: none; height: 240px; }
+.source-row { display:flex; justify-content:space-around; padding:4px 8px; }
+.panel > * { flex-shrink:0 }
+.track-list { flex: 0 0 clamp(130px, 30dvh, 240px); }
 .track-list :deep(.q-scrollarea__thumb) { opacity: 1; }
 .track {
   display: flex; align-items: center; gap: 10px; padding: 9px 14px;
@@ -239,7 +345,7 @@ onUnmounted(() => { if (audio) { audio.pause(); audio.src = '' } })
 .t-name.cur { color: var(--accent); font-weight: 600; }
 .t-artist { font-size: 11px; color: var(--text-faint); flex: none; max-width: 40%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .playing-item { background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.err { padding: 12px 16px; font-size: 12px; color: var(--negative); flex: none; }
+.err { padding: 12px 16px; font-size: 12px; color: var(--q-negative); flex: none; }
 
 .panel-enter-active, .panel-leave-active { transition: all .22s ease; }
 .panel-enter-from, .panel-leave-to { opacity: 0; transform: translateY(12px); }

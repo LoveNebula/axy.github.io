@@ -1,8 +1,9 @@
+import ts from 'typescript'
 import puppeteer from 'puppeteer-core'
 import { readFileSync } from 'node:fs'
 
 const moduleUrl = source => 'data:text/javascript;base64,' + Buffer.from(source).toString('base64')
-const source = name => readFileSync(new URL('../src/lib/' + name + '.js', import.meta.url), 'utf8')
+const source = name => ts.transpile(readFileSync(new URL('../src/lib/' + name + '.ts', import.meta.url), 'utf8'), {target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext})
 const hex = moduleUrl(source('hex'))
 const theme = moduleUrl(source('theme'))
 const render = moduleUrl(source('hexRender').replace("'./hex'", JSON.stringify(hex)).replace("'./theme'", JSON.stringify(theme)))
