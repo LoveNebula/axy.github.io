@@ -4,21 +4,21 @@
     <div class="bg-grid" />
     <div class="hero-inner">
       <div class="hero-text">
-        <div class="badge"><span class="dot" />Vue 3 · Quasar · Web GIS · Canvas</div>
-        <h1>你好，我是 <span class="text-grad">爱星云</span><br>用代码呈现空间与数据</h1>
+        <div class="badge"><span class="dot" />Web GIS &nbsp; / &nbsp; TypeScript &nbsp; / &nbsp; 数据可视化</div>
+        <h1>你好，我是爱星云<br><span class="text-grad">让空间数据动起来</span></h1>
         <p class="subtitle">
-          我是一名全栈开发者，专注于 Web GIS 和交互可视化。在这里，你可以对比两期遥感影像、探索五千个节点的网络，或改一个参数，看看路径如何改变。
+          我是一名全栈开发者，专注于地图和交互可视化。沿山脊追踪一条等高线，或走进五千个节点的网络，看看数据如何变成可操作的图形。
         </p>
-        <p class="text-body2 q-mb-md">本站所有项目与实践均源自 <strong class="text-primary">CoderFly</strong>，在此特别致谢。</p>
+        <p class="text-body2 q-mb-md">项目与实践源自 <strong class="text-primary">CoderFly</strong>，感谢支持。</p>
         <div class="hero-actions">
           <q-btn no-caps unelevated class="btn-primary" label="查看案例演示" icon-right="arrow_forward" @click="goTo('explorer')" />
           <q-btn no-caps outline class="btn-ghost" label="技术实验室" icon="science" to="/lab" />
           <q-btn no-caps flat label="关于我" icon="person_outline" @click="goTo('about')" />
         </div>
         <div class="hero-stats mono">
-          <span><b>5000</b> 图节点</span>
-          <span><b>3</b> 升级阶段</span>
-          <span><b>5</b> 可交互演示</span>
+          <span><b>07</b> 互动实验</span>
+          <span><b>11</b> 地理栅格</span>
+          <span><b>8,000</b> 图谱节点上限</span>
         </div>
       </div>
       <q-card flat bordered class="graph-card">
@@ -28,9 +28,10 @@
           <q-badge outline color="primary">{{ slide + 1 }} / {{ views.length }}</q-badge>
         </q-toolbar>
         <q-separator />
-        <q-carousel v-model="slide" animated swipeable infinite class="bg-transparent" height="350px">
+        <q-carousel v-model="slide" animated :swipeable="slide!==0" infinite class="bg-transparent" height="350px">
           <q-carousel-slide :name="0" class="q-pa-none">
-            <CaseGraph height="350px" :on-pick="onPick" />
+            <ReliefPreview v-if="supported" @unavailable="supported=false"/>
+            <CaseGraph v-else height="350px" :on-pick="onPick" />
           </q-carousel-slide>
           <q-carousel-slide :name="1" class="column no-wrap justify-evenly">
             <div v-for="item in ranking" :key="item.id">
@@ -47,6 +48,9 @@
             <p class="dim">{{ store.selectedCase.demoDesc }}</p>
             <q-btn rounded unelevated color="primary" class="self-start" icon-right="arrow_forward" label="打开当前案例" :to="'/case/' + store.selectedCaseId" />
           </q-carousel-slide>
+          <q-carousel-slide v-if="supported" :name="3" class="q-pa-none">
+            <CaseGraph height="350px" :on-pick="onPick" />
+          </q-carousel-slide>
         </q-carousel>
         <q-separator />
         <q-card-actions align="between">
@@ -60,7 +64,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
+import ReliefPreview from './ReliefPreview.vue'
 import { cases } from '@/data/cases'
 import { useLinkStore } from '@/stores/link'
 import CaseGraph from '@/components/CaseGraph.vue'
@@ -68,11 +73,14 @@ import CaseGraph from '@/components/CaseGraph.vue'
 const store = useLinkStore()
 const slide = ref(0)
 const ranking = [...cases].sort((a, b) => b.techs.length - a.techs.length)
-const views = [
-  { icon: 'hub', title: '案例关系图', hint: '点选节点查看案例 · 数字为技术项数' },
+const supported = ref(true)
+const graphView = { icon: 'hub', title: '案例关系图', hint: '点选节点查看案例 · 数字为技术项数' }
+const views = computed(() => [
+  supported.value ? { icon: 'terrain', title: '坝上 · 数字高程模型', hint: '左右拖动旋转 · 滑动高亮等高线' } : graphView,
   { icon: 'bar_chart', title: '技术覆盖', hint: '按每个案例使用的技术数量排序' },
   { icon: 'play_circle', title: '当前案例', hint: '跟随案例探索器同步切换' },
-]
+  ...(supported.value ? [graphView] : []),
+])
 
 function goTo(id) {
   requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }))
@@ -83,7 +91,7 @@ function onPick() {
 </script>
 
 <style scoped lang="scss">
-.hero { position: relative; padding: 84px 24px 48px; overflow: hidden; }
+.hero { position: relative; padding: clamp(38px,5vw,84px) 24px 54px; overflow: hidden; }
 .bg-glow { position: absolute; inset: 0; pointer-events: none; }
 .bg-glow::before, .bg-glow::after { content: ''; position: absolute; border-radius: 50%; filter: blur(130px); }
 .bg-glow::before { width: 620px; height: 620px; background: #5b8cff; top: -180px; left: -140px; opacity: .2; animation: drift1 14s ease-in-out infinite alternate; }
@@ -91,11 +99,11 @@ function onPick() {
 @keyframes drift1 { to { transform: translate(50px, 30px) scale(1.08); } }
 @keyframes drift2 { to { transform: translate(-40px, -30px) scale(1.12); } }
 .bg-grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%); }
-.hero-inner { position: relative; max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; align-items: center; }
+.hero-inner { position: relative; max-width: 1352px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0,1.1fr); gap: 48px; align-items: center; }
 .badge { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .5px; color: var(--accent-3); background: color-mix(in srgb, var(--accent-3) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent-3) 30%, transparent); padding: 6px 14px; border-radius: 999px; margin-bottom: 22px; backdrop-filter: blur(6px); }
 .badge .dot { width: 8px; height: 8px; background: #22d3ee; border-radius: 50%; animation: pulse 2s infinite; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(34, 211, 238, .5); } 70% { box-shadow: 0 0 0 8px rgba(34, 211, 238, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); } }
-h1 { font-size: clamp(38px, 4.4vw, 60px); font-weight: 800; line-height: 1.16; letter-spacing: -2.2px; margin: 0 0 18px; }
+h1 { font-size: clamp(38px, 4.2vw, 64px); font-weight: 800; line-height: 1.16; letter-spacing: -1.4px; margin: 0 0 18px; }
 .subtitle { font-size: 16px; color: var(--text-dim); line-height: 1.75; max-width: 530px; margin: 0 0 12px; }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .btn-primary { background: var(--grad); color: #fff; padding: 12px 24px; border-radius: 13px; font-weight: 600; box-shadow: 0 8px 24px -8px rgba(91, 140, 255, .6); transition: transform .2s ease, box-shadow .2s ease; }
@@ -128,4 +136,9 @@ h1 { font-size: clamp(38px, 4.4vw, 60px); font-weight: 800; line-height: 1.16; l
   .hero-actions .q-btn { padding: 8px 10px; font-size: 13px; }
   .hero-actions .q-btn:last-child { display: none; }
 }
+.hero .text-grad{background-image:linear-gradient(100deg,var(--accent-3),var(--accent) 58%,var(--accent-2))}
+.hero-text .text-body2{font-size:12px;color:var(--text-faint);margin-bottom:24px}
+.graph-card{box-shadow:0 22px 85px #0516323b;background:var(--card)}
+.graph-card .q-toolbar{height:54px}
+@media(max-width:600px){.hero-inner{gap:24px}.graph-card .q-carousel{height:290px!important}.hero-stats{margin-top:22px}.hero-actions .q-btn{min-height:44px}.badge{font-size:11px;letter-spacing:0}}
 </style>

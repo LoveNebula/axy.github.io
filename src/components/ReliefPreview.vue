@@ -1,0 +1,76 @@
+<template>
+  <div class="relief">
+    <canvas ref="surface" aria-label="坝上实习基地三维地形，左右拖动旋转" @pointerdown="grab" @pointermove="turn" />
+    <div class="hud mono">41.54° N &nbsp; 116.12° E</div>
+    <router-link to="/lab/field">等高线分析 <q-icon name="north_east"/></router-link>
+    <div v-if="!ready" class="loading"><q-spinner /> 地形加载中</div>
+    <div class="strip">
+      <button aria-label="向左旋转" @click="angle=Math.max(-.65,angle-.12)"><q-icon name="rotate_left"/></button>
+      <input type="range" v-model.number="band" min="1540" max="1850" step="10" aria-label="高亮等高线"/>
+      <output class="mono">{{band}} m</output>
+      <button aria-label="向右旋转" @click="angle=Math.min(.65,angle+.12)"><q-icon name="rotate_right"/></button>
+    </div>
+  </div>
+</template>
+<script setup lang="ts">
+import { onMounted, onBeforeUnmount, watch, ref } from 'vue'
+import { relief } from '@/lib/relief'
+const emit = defineEmits(['unavailable'])
+const surface = ref<HTMLCanvasElement>()
+const ready = ref(false), angle = ref(-.29), band = ref(1660)
+let start = 0, base = 0, frame = 0
+let renderer: ReturnType<typeof relief>
+function grab(e:PointerEvent) {
+  surface.value.setPointerCapture(e.pointerId)
+  start = e.clientX
+  base = angle.value
+}
+function turn(e:PointerEvent) {
+  if (surface.value.hasPointerCapture(e.pointerId)) angle.value = Math.min(.65, Math.max(-.65, base+(e.clientX-start)/220))
+}
+function draw() {
+  if (!frame) frame = requestAnimationFrame(() => {
+    frame = 0
+    renderer?.draw(angle.value,band.value)
+  })
+}
+const observer = new ResizeObserver(draw)
+const controller = new AbortController()
+watch([band,angle],draw)
+onMounted(async () => {
+  const signal = controller.signal
+  try {
+    const [{ fromArrayBuffer }, file] = await Promise.all([import('geotiff'), fetch(import.meta.env.BASE_URL+'field/dem1.tif',{signal})])
+    const image = await (await fromArrayBuffer(await file.arrayBuffer())).getImage()
+    const [data] = await image.readRasters({signal})
+    if (signal.aborted) return
+    if (typeof data === 'number') throw Error('Missing DEM band')
+    const [w,s,e,n] = image.getBoundingBox()
+    renderer = relief(surface.value,data,image.getWidth(),image.getHeight(),(n-s)/((e-w)*Math.cos((s+n)*Math.PI/360)))
+    observer.observe(surface.value)
+    ready.value = true
+    draw()
+  } catch {
+    if (!signal.aborted) emit('unavailable')
+  }
+})
+onBeforeUnmount(() => {
+  controller.abort()
+  observer.disconnect()
+  cancelAnimationFrame(frame)
+  renderer?.dispose()
+})
+</script>
+<style scoped>
+.relief{position:relative;height:100%;color:#daebff; background:radial-gradient(ellipse at 50% 68%,#1e63735c,transparent 64%),linear-gradient(145deg,#10233ec9,#061320e6)}
+canvas{width:100%;height:100%;touch-action:pan-y;cursor:grab}
+canvas:active{cursor:grabbing}
+.hud,a{position:absolute;top:16px;font-size:12px}
+.hud{left:18px;color:#a6cbdb;pointer-events:none}
+a{right:18px;color:#7ce9de;text-decoration:none}
+.strip{position:absolute;bottom:10px;left:14px;right:14px;display:flex;align-items:center;justify-content:center;gap:12px}
+button{border:1px solid #93d0f03b;border-radius:50%;width:34px;height:34px;color:white;background:#112332;cursor:pointer}
+input{accent-color:#ffdc71;width:45%;max-width:230px;cursor:pointer}
+output{color:#ffe293;font-size:13px}
+.loading{position:absolute;inset:45% 0 auto;text-align:center}
+</style>

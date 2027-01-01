@@ -1,14 +1,14 @@
 <template>
   <q-layout view="hHh lpR fff">
     <ContourCanvas />
-    <q-header elevated class="site-header" :class="{ 'text-dark': !store.dark }">
+    <q-header class="site-header" :class="{ 'text-dark': !store.dark }">
       <q-toolbar class="toolbar">
         <router-link to="/" class="logo text-grad"><img src="/axy.github.io/icons/favicon.svg?v=2" width="34" height="34" alt="">爱星云</router-link>
         <q-tabs class="nav-links" :model-value="active" inline-label narrow-indicator active-color="primary" aria-label="页面导航">
           <q-tab v-for="item in nav" :key="item.id" :name="item.id" :label="item.label" :icon="item.icon" @click="go(item.id)" />
         </q-tabs>
         <div class="search">
-          <q-input v-model="store.query" aria-label="搜索案例或技术" @keyup.enter="go('explorer')" dense outlined rounded placeholder="搜索案例 / 技术" clearable debounce="150" :dark="store.dark" input-class="search-input">
+          <q-input ref="searchBox" v-model="store.query" aria-label="搜索案例或技术" @keyup.enter="go('explorer')" dense outlined rounded placeholder="搜索案例 / 技术" clearable debounce="150" :dark="store.dark" input-class="search-input">
             <template #prepend><q-icon name="search" size="18px" /></template>
           </q-input>
         </div>
@@ -17,6 +17,12 @@
           <q-icon name="hub" size="14px" /> {{ store.activeLinkCount }} 项联动
         </q-badge>
 
+        <div class="sound-buttons">
+          <q-btn dense round flat class="mini-bar" aria-label="音乐播放器" :icon="playing?'graphic_eq':'music_note'" :class="{active:panel||playing}" @click="panel=!panel">
+            <q-tooltip v-if="!panel && !$q.platform.is.mobile">{{player?.cur?.name}} · 音乐播放器</q-tooltip>
+          </q-btn>
+          <q-btn dense round flat class="mini-play" :aria-label="playing?'暂停音乐':'播放音乐'" :icon="playing?'pause':'play_arrow'" @click="player?.toggle()" />
+        </div>
         <q-btn flat round dense class="theme-switch" :icon="store.dark ? 'light_mode' : 'dark_mode'" :aria-label="store.dark ? '切换到浅色主题' : '切换到深色主题'" @click="toggleTheme">
           <q-tooltip>{{ store.dark ? '切换到浅色' : '切换到深色' }}</q-tooltip>
         </q-btn>
@@ -51,11 +57,11 @@
       <router-view />
     </q-page-container>
 
-    <MusicPlayer />
+
 
     <q-footer class="site-footer">
       <div class="footer-inner">
-        <span>© 2026 爱星云 · 用 Quasar + Vue 3 构建</span>
+        <span>© 2026 爱星云 · Vue 3 · TypeScript · Quasar</span>
         <span class="faint">
           <a href="https://github.com/LoveNebula/axy.github.io" target="_blank" rel="noopener" class="foot-link">GitHub 源码</a>
           <span class="sep">·</span>保留好奇，保持热爱
@@ -68,8 +74,10 @@
 <script setup lang="ts">
 import ContourCanvas from '@/components/ContourCanvas.vue'
 import SceneControls from '@/components/SceneControls.vue'
-import MusicPlayer from '@/components/MusicPlayer.vue'
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+
+import { panel, playing } from '@/lib/soundtrack'
+import type MusicPlayer from '@/components/MusicPlayer.vue'
+import { inject, ref, onMounted, onUnmounted, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRouter } from 'vue-router'
 import { useLinkStore } from '@/stores/link'
@@ -78,7 +86,17 @@ const $q = useQuasar()
 const router = useRouter()
 const store = useLinkStore()
 
+const player = inject<import('vue').Ref<InstanceType<typeof MusicPlayer>>>('musicPlayer')
 const drawer = ref(false)
+const searchBox = ref()
+function focusSearch(e: KeyboardEvent) {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    searchBox.value?.focus()
+  }
+}
+onMounted(() => window.addEventListener('keydown', focusSearch))
+onUnmounted(() => window.removeEventListener('keydown', focusSearch))
 const active = ref('hero')
 const nav = [
   { id: 'hero', icon: 'home', label: '首页' },
@@ -118,7 +136,11 @@ async function go(id) {
 }
 
 function toggleTheme() {
-  store.dark = !store.dark
+  const update = () => { store.dark = !store.dark }
+  if (!document.startViewTransition || !store.motion) return update()
+  const transition = document.startViewTransition(update)
+  // Resizing can skip the animation. The browser still runs the theme update.
+  transition.ready.catch(() => {})
 }
 
 onMounted(() => $q.dark.set(store.dark))
@@ -132,7 +154,7 @@ watch(() => store.dark, (v) => $q.dark.set(v))
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   border-bottom: 1px solid var(--border-soft);
 }
-.toolbar { height: 62px; padding: 0 20px; gap: 18px; }
+.toolbar { max-width:1400px;margin:auto;height: 66px; padding: 0 24px; gap: 18px; }
 .logo { display: flex; gap: 8px; align-items: center; white-space: nowrap; font-weight: 800; font-size: 20px; letter-spacing: -0.5px; text-decoration: none; }
 .logo img { filter: drop-shadow(0 2px 6px rgba(91, 140, 255, 0.5)); }
 .nav-links { height: 100%; color: var(--text-dim); }
@@ -157,4 +179,9 @@ watch(() => store.dark, (v) => $q.dark.set(v))
   .footer-inner { flex-direction: column; gap: 8px; }
 }
 @media (min-width: 1151px) and (max-width: 1260px) { .toolbar { gap: 8px; } .search { width: 170px; } }
+.sound-buttons{display:flex;align-items:center;gap:1px;border-radius:24px;background:linear-gradient(120deg,#35caa024,#709afe18);padding:2px 4px;border:1px solid var(--border);flex:none}
+.sound-buttons .mini-bar{color:var(--accent-3)}
+.sound-buttons .active{background:color-mix(in srgb,var(--accent-3) 16%,transparent)}
+@media(max-width:1330px){.sound-buttons .mini-play{display:none}.sound-buttons{background:none;border:none;padding:0}}
+@media(max-width:400px){.toolbar{gap:4px;padding:0 8px}.search :deep(.q-field__prepend){padding-right:4px}.search :deep(input){font-size:12px}}
 </style>

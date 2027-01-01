@@ -1,18 +1,18 @@
 /* app global css —— 设计令牌：所有 Canvas 演示与 Vue 组件共享同一套颜色 */
 
 :root {
-  --bg: #07090f;
+  --bg: #080e19;
   --bg-soft: #0d1018;
-  --card: #12151f;
-  --card-hover: #171b28;
-  --border: #222836;
-  --border-soft: #1a1f2c;
+  --card: #101b2b;
+  --card-hover: #162439;
+  --border: #243448;
+  --border-soft: #1e2c40;
   --text: #eef1f8;
-  --text-dim: #9aa3b8;
+  --text-dim: #a6b7ce;
   --text-faint: #8a94aa;
-  --accent: #5b8cff;
+  --accent: #79a4ff;
   --accent-2: #8b5cf6;
-  --accent-3: #22d3ee;
+  --accent-3: #4fe3d3;
   --grad: linear-gradient(120deg, #5b8cff 0%, #8b5cf6 50%, #22d3ee 100%);
   --radius: 16px;
   --radius-sm: 12px;
@@ -143,4 +143,21 @@ section[id], #hero, .demo-col { scroll-margin-top: 64px; }
   .q-drawer .q-field input,.q-dialog textarea{font-size:16px}
   .lab .q-toolbar .q-btn,.case-page .q-btn{min-height:40px}
   .lab .q-tab{min-height:44px}
+}
+/* Progressive enhancements for the main page and embedded demos. */
+:focus-visible {outline:2px solid var(--accent-3);outline-offset:3px}
+.demo-frame {container-type:inline-size}
+@container (max-width:680px){
+ .demo-frame .demo-tools{justify-content:flex-start;max-width:100%;gap:8px}
+ .demo-frame .demo-head{padding:12px}
+ .demo-frame .demo-title{white-space:normal}
+ .demo-frame .demo-foot{gap:10px;overflow-wrap:anywhere}
+}
+@supports (animation-timeline:scroll()){
+ @keyframes reading-progress {from{transform:scaleX(0)} to{transform:scaleX(1)}}
+ .site-header::after {content:'';position:absolute;inset:auto 0 -1px;height:2px;background:linear-gradient(90deg,#628fff,#4fe3d3);transform-origin:left;animation:reading-progress linear both;animation-timeline:scroll(root)}
+}
+@media(prefers-reduced-motion:reduce){
+ .hero .bg-glow::before,.hero .bg-glow::after,.site-header::after {animation:none!important}
+ .site-header::after {display:none}
 }

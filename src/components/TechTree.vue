@@ -6,7 +6,7 @@
     </div>
     <svg :viewBox="`0 0 ${W} ${H}`" class="svg">
       <path v-for="(l, i) in links" :key="'l' + i" :d="l.d" fill="none" :stroke="l.stroke" :stroke-width="1.2" opacity="0.5" />
-      <g v-for="n in nodes" :key="n.key" class="node lk" :class="{ dim: n.dim, hot: n.hot }" @mouseenter="enter(n)" @mouseleave="leave()" @click="click(n)">
+      <g v-for="n in nodes" :key="n.key" class="node lk" :tabindex="n.tech ? 0 : undefined" :role="n.tech?'button':undefined" @keydown.enter="click(n)" :class="{ dim: n.dim, hot: n.hot }" @mouseenter="enter(n)" @mouseleave="leave()" @click="click(n)">
         <circle :cx="n.x" :cy="n.y" :r="n.r" :fill="n.fill" :stroke="n.stroke" :stroke-width="n.hot ? 2.5 : 1" />
         <text :x="n.root ? n.x : n.x + 14" :y="n.root ? n.y - 14 : n.y + 4" :text-anchor="n.root ? 'middle' : 'start'" :fill="n.hot || !n.dim ? 'var(--text)' : 'var(--text-faint)'" font-size="12" :font-weight="n.hot ? 700 : 500">{{ n.label }}</text>
         <text v-if="n.count !== undefined" :x="n.x - 8" :y="n.y + 4" text-anchor="end" fill="var(--text-faint)" font-size="11" class="mono">{{ n.count }}</text>
@@ -23,7 +23,7 @@ import { cases } from '@/data/cases'
 import { techs, techCategories } from '@/data/techs'
 
 const store = useLinkStore()
-const W = 560, H = 640
+const W = 560, H = (Object.keys(techs).length + techCategories.length + 2) * 22
 
 const root = computed(() => {
   const data = {
@@ -35,8 +35,8 @@ const root = computed(() => {
     })),
   }
   const rootH = hierarchy(data)
-  const layout = tree().nodeSize([22, 140])(rootH)
-  layout.each((d) => { d.y += 40 })
+  const layout = tree().size([H - 40,280])(rootH)
+  layout.each(d=>{d.y+=40;d.x+=20-H/2})
   return layout
 })
 

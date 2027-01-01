@@ -18,12 +18,17 @@ const info = await page.evaluate(() => ({
   title: document.title,
   desc: document.querySelector('meta[name=description]')?.content.slice(0, 30),
   cases: [...document.querySelectorAll('.case-row .row-name')].map((e) => e.textContent),
-  heroCanvas: !!document.querySelector('.case-graph'),
+  heroCanvas: !!document.querySelector('.relief canvas, .case-graph'),
+  labLinks: document.querySelectorAll('.lab-rail a').length,
   icon: document.querySelector('link[rel="icon"]')?.href,
   kpi: document.querySelector('.kpi')?.innerText.replace(/\s+/g, ' ').slice(0, 60),
   script: [...document.scripts].map((s) => s.src).filter(Boolean).map((s) => s.split('/').pop()),
 }))
 console.log(JSON.stringify(info, null, 1))
+if (!info.heroCanvas || info.labLinks !== 7 || info.cases.length !== 7) {
+  console.error('首页可视化、实验入口或案例数量异常')
+  process.exitCode = 1
+}
 console.log('errors:', errors.length ? errors.join('\n') : 'none')
 await page.screenshot({ path: 'qa/out/live-home.png' })
 await page.evaluate(() => [...document.querySelectorAll('.case-row')].find((row) => row.textContent.includes('遥感智监'))?.click())

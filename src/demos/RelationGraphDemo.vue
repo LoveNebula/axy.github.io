@@ -15,6 +15,17 @@
         <canvas ref="canvas" @mousemove="onHover" @mouseleave="hovered = null; requestDraw()" />
       </div>
       <aside class="rg-side thin-scroll">
+        <form class="locate" @submit.prevent="inspect(nodeId)">
+          <input v-model.number="nodeId" aria-label="节点编号" type="number" min="1" :max="count" placeholder="节点编号" required />
+          <button type="submit">定位</button>
+          <button type="button" @click="inspect(hub)">最大枢纽</button>
+        </form>
+        <div v-if="focusNode" class="neighborhood">
+          <div class="blk-h">#{{ focusNode.id }} · {{ adjacent.length }} 个邻居
+            <button @click="resetZoom">退出聚焦</button>
+          </div>
+          <button v-for="n in adjacent.slice(0,8)" :key="n.id" @click="inspect(n.id)">#{{n.id}}</button>
+        </div>
         <div class="block">
           <div class="blk-h">集群分布 <span class="faint">点击跳转案例</span></div>
           <div v-for="c in cases" :key="c.id" class="cluster-row lk" :class="{ 'is-hot': store.selectedCaseId === c.id }"
@@ -102,7 +113,34 @@ const selectionCounts = computed(() => {
 const selByCluster = id => selectionCounts.value[id]
 const topSelected = computed(() => [...selected].sort((a, b) => b.degree - a.degree).slice(0, 12))
 
+let resumeLayout = false
+const focusNode = shallowRef<GraphNode>(null)
+const nodeId = ref<number>()
+const hub = computed(()=>nodes.value.reduce((best,n)=>n.degree>best.degree?n:best, {id:0,degree:-1}).id)
+const adjacent = computed<GraphNode[]>(()=>{
+  const node = focusNode.value
+  if (!node) return []
+  const unique = new Set<GraphNode>()
+  for(const {source,target} of links.value) {
+    if(source===node) unique.add(target)
+    if(target===node) unique.add(source)
+  }
+  return [...unique].sort((a,b)=>b.degree-a.degree)
+})
+function inspect(id:number) {
+  const node = nodes.value[id-1]
+  if (!node) return
+  if(!focusNode.value) resumeLayout=running.value
+  nodeId.value = id
+  focusNode.value = node
+  running.value = false
+  const next = centerTransform().scale(2.1).translate(-node.x,-node.y)
+  select(canvas.value).interrupt().call(zoomBehavior.transform,next)
+  requestDraw()
+}
 function build(n) {
+  focusNode.value = null
+  nodeId.value = undefined
   worker?.terminate()
   groups.clear()
   tree = null
@@ -185,6 +223,8 @@ function centerTransform() {
   return zoomIdentity.translate((c?.clientWidth || 600) / 2, (c?.clientHeight || 420) / 2)
 }
 function resetZoom() {
+  if(focusNode.value && resumeLayout) running.value=true
+  focusNode.value = null
   select(canvas.value).transition().duration(400).call(zoomBehavior.transform, centerTransform())
 }
 
@@ -222,10 +262,12 @@ function toWorld(e) {
 }
 function onDown(e) {
   if (!brushMode.value || e.button !== 0) return
+  e.currentTarget.setPointerCapture(e.pointerId)
   brushStart = toWorld(e)
+  window.addEventListener('pointercancel',onBrushUp,{once:true})
   brushRect = { x: brushStart.x, y: brushStart.y, w: 0, h: 0 }
-  window.addEventListener('mousemove', onBrushMove)
-  window.addEventListener('mouseup', onBrushUp, { once: true })
+  window.addEventListener('pointermove', onBrushMove)
+  window.addEventListener('pointerup', onBrushUp, { once: true })
 }
 function onBrushMove(e) {
   if (!brushStart) return
@@ -234,7 +276,9 @@ function onBrushMove(e) {
   requestDraw()
 }
 function onBrushUp() {
-  window.removeEventListener('mousemove', onBrushMove)
+  window.removeEventListener('pointercancel',onBrushUp)
+  window.removeEventListener('pointerup',onBrushUp)
+  window.removeEventListener('pointermove', onBrushMove)
   if (!brushStart) return
   const r = brushRect
   selected.clear()
@@ -313,6 +357,18 @@ const { fps, requestDraw } = useCanvas(canvas, {
         if (n.degree >= 8 && n.x >= left && n.x <= right && n.y >= top && n.y <= bottom) ctx.fillText(`#${n.id}`, n.x, n.y - n.r - 5 / k)
       }
     }
+    if(focusNode.value){
+      const root=focusNode.value
+      ctx.strokeStyle=pal.accent
+      ctx.lineWidth=1.5/k
+      ctx.beginPath()
+      for(const n of adjacent.value){ctx.moveTo(root.x,root.y);ctx.lineTo(n.x,n.y)}
+      ctx.stroke()
+      ctx.strokeStyle='#ffcf68'
+      ctx.beginPath()
+      ctx.arc(root.x,root.y,root.r+5/k,0,Math.PI*2)
+      ctx.stroke()
+    }
     if (hv) {
       ctx.beginPath()
       ctx.arc(hv.x, hv.y, hv.r + 3 / k, 0, Math.PI * 2)
@@ -341,17 +397,24 @@ onMounted(() => {
     .on('zoom', (e) => { Object.assign(transform, e.transform); requestDraw() })
   resizeObserver = new ResizeObserver(() => select(canvas.value).call(zoomBehavior.transform, centerTransform()))
   resizeObserver.observe(canvas.value)
-  select(canvas.value).call(zoomBehavior).on('mousedown.brush', onDown)
+  select(canvas.value).call(zoomBehavior).on('pointerdown.brush', onDown)
   canvas.value.addEventListener('click', onClick)
 })
 onBeforeUnmount(() => {
   clearTimeout(rebuildTimer)
   worker?.terminate()
   resizeObserver?.disconnect()
-  window.removeEventListener('mousemove', onBrushMove)
-  window.removeEventListener('mouseup', onBrushUp)
+  window.removeEventListener('pointercancel',onBrushUp)
+  window.removeEventListener('pointermove', onBrushMove)
+  window.removeEventListener('pointerup', onBrushUp)
 })
-watch(running, value => worker?.postMessage({ running: value }))
+watch(running, value => {
+  if(value) focusNode.value=null
+  worker?.postMessage({running:value && !document.hidden})
+})
+const syncVisibility=()=>worker?.postMessage({running:running.value && !document.hidden})
+onMounted(()=>document.addEventListener('visibilitychange',syncVisibility))
+onBeforeUnmount(()=>document.removeEventListener('visibilitychange',syncVisibility))
 watch([count, charge, gap, distance], () => {
   clearTimeout(rebuildTimer)
   rebuildTimer = setTimeout(() => build(count.value), 180)
@@ -380,4 +443,11 @@ canvas { width: 100%; height: 100%; cursor: grab; }
 .metric .k { color: var(--text-faint); }
 .metric .v { color: var(--text); }
 @media (max-width: 900px) { .rg { grid-template-columns: 1fr; height: auto; } .rg-canvas { height: 320px; } }
+.locate{display:flex;gap:4px;flex:none}
+.locate input,.locate button,.neighborhood button{min-width:0;padding:7px;color:var(--text);background:var(--bg-soft);border:1px solid var(--border);border-radius:7px;font-size:12px}
+.locate input{width:0;flex:1}
+.locate button,.neighborhood button{cursor:pointer;color:var(--accent-3)}
+.neighborhood button{margin:2px}
+.brushing canvas{touch-action:none}
+@container(max-width:780px){.rg{grid-template-columns:minmax(0,1fr);height:auto}.rg-canvas{height:320px}.rg-side{max-height:360px}}
 </style>

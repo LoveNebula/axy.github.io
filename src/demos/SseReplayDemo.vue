@@ -87,6 +87,15 @@
         <span class="anchor">{{ audit }}</span>
         <q-toggle dense v-model="tracks" label="Leaflet 航迹" />
       </div>
+      <div class="events-index">
+        <button aria-label="上一事件" :disabled="!previousEvent" @click="seek(previousEvent)"><q-icon name="first_page"/> 上一事件</button>
+        <div class="event-strip" aria-label="战报事件分布">
+          <button v-for="event in eventIndex" :key="event.index" :title="'切片 #'+event.index+' · '+event.count+' 条战报'"
+            :aria-label="'定位切片 '+event.index" :class="{past:event.index<=clientA.applied,now:event.index===clientA.applied}"
+            :style="{left:((event.index-1)/120*100)+'%',height:Math.min(100,25+event.count*18)+'%'}" @click="seek(event.index)"/>
+        </div>
+        <button aria-label="下一事件" :disabled="!nextEvent" @click="seek(nextEvent)">下一事件 <q-icon name="last_page"/></button>
+      </div>
       <q-slider :model-value="clientA.applied" :min="0" :max="Math.max(1,slices.length)" label @update:model-value="seek" />
       <div class="transport mono">超时补发 {{ model.repairs }} · 乱序观测 {{ model.reordered }} · 去重 {{ model.duplicates }} · 同步偏差 {{ spread }} 片 · 增量编码节省 {{ saving }}% 字节（离线样本）</div>
       <div class="replay-head">
@@ -125,8 +134,8 @@ import { param } from '@/lib/lab'
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import DemoFrame from '@/components/DemoFrame.vue'
 import { useCanvas } from '@/lib/useCanvas'
-import { buildGrid, hexToPixel } from '@/lib/hex'
-import { drawMap, fitGrid } from '@/lib/hexRender'
+import { buildGrid, hexToPixel, interpolatePositions } from '@/lib/hex'
+import { drawMap, fixedBoard } from '@/lib/hexRender'
 import { palette, alpha } from '@/lib/theme'
 import { fixture, encode, decode, restoreFrame, advanceQueues } from '@/lib/replay'
 import ReplayTracks from '@/components/ReplayTracks.vue'
@@ -184,10 +193,15 @@ const serverDone = computed(() => model.clients.every((c) => c.cursor >= 120))
 const currentSlice = computed(() => slices.value[clientA.value.applied - 1] || null)
 const recentEvents = shallowRef([])
 let evId = 0
+const background = fixedBoard(cells.value)
 const view = { size: 18, ox: 0, oy: 0 }
 const flash = { tick: 0, events: [] }
 
+// Advance the display clock independently of the recorded positions and stream archive.
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+let elapsed = Infinity
 function reset() {
+  elapsed = Infinity
   audit.value = '等待校验'
   flash.events = []
   model.repairs = model.reordered = model.duplicates = 0
@@ -235,6 +249,9 @@ function verifyFrame(index, corrupt = false) {
   } else audit.value = '#' + (index+1) + ' 重建一致'
 }
 
+const eventIndex = computed(()=>slices.value.map((s,i)=>({index:i+1,count:s.events.length})).filter(e=>e.count))
+const previousEvent = computed(()=>eventIndex.value.findLast(e=>e.index<clientA.value.applied)?.index)
+const nextEvent = computed(()=>eventIndex.value.find(e=>e.index>clientA.value.applied)?.index)
 function seek(n) {
   running.value = false
   reset()
@@ -284,6 +301,7 @@ onBeforeUnmount(() => stream?.close())
 
 let lastT = 0
 function advance(dt: number) {
+  elapsed += dt
   model.serverAcc += dt
   while (model.serverAcc >= sliceMs.value) {
     model.serverAcc -= sliceMs.value
@@ -295,6 +313,7 @@ function advance(dt: number) {
   }
   advanceQueues(clients.value, dt, highWater.value, barrier.value ? SYNC_TOLERANCE : Infinity, (id, idx) => {
     if (id !== 'A') return
+    elapsed = 0
     verifyFrame(idx)
     const events = slices.value[idx].events
     if (!events.length) return
@@ -307,17 +326,23 @@ function advance(dt: number) {
 }
 
 const canvas = ref(null)
-const { fps } = useCanvas(canvas, {
-  continuous: true,
+const { fps, requestDraw } = useCanvas(canvas, {
+  continuous: false,
   name: 'SSE 回放',
   onFrame(ctx, w, h, t) {
     const dt = Math.min(50, t - (lastT || t))
     lastT = t
-    Object.assign(view, fitGrid(w, h, cells.value, false))
-    if (running.value) advance(dt * speed.value)
+    if (running.value) { advance(dt * speed.value); requestDraw() }
+    if (tracks.value) return
+    Object.assign(view, background(ctx, w, h, palette()))
     const s = currentSlice.value
+    const current = s?.units ?? recording.value.initial
+    const previous = slices.value[clientA.value.applied-2]?.units ?? recording.value.initial
+    const consumerRate = barrier.value ? Math.min(...clients.value.map(c => c.rate)) : rateA.value
+    const duration = Math.max(1000/consumerRate, sliceMs.value/batch.value)
+    const fraction = running.value && !reducedMotion.matches ? elapsed/duration : 1
     drawMap(ctx, w, h, cells.value, {
-      ...view, flat: false, pal: palette(), hover: null, path: [], range: [], units: s ? s.units : recording.value.initial,
+      ...view, flat: false, hover: null, path: [], range: [], units: interpolatePositions(previous, current, fraction),
     })
     // 新到切片的交火闪烁
     if (s && flash.events.length && flash.tick < 600) {
@@ -337,7 +362,12 @@ const { fps } = useCanvas(canvas, {
   },
 })
 
-
+watch([running,tracks], () => {
+  lastT = 0
+  elapsed = Infinity
+  requestDraw()
+})
+watch([currentSlice,recording],requestDraw)
 </script>
 
 <style scoped lang="scss">
@@ -394,4 +424,11 @@ canvas { width: 100%; height: 300px; border-radius: 10px; }
 .metric .v { color: var(--text); }
 .v.ok { color: var(--positive); }
 @media (max-width: 1130px) { .sse { grid-template-columns: 1fr; height: auto; } .replay-body { grid-template-columns: 1fr; } }
+.events-index {display:flex;align-items:center;gap:10px;padding-top:6px}
+.events-index button{border:none;background:transparent;color:var(--accent-3);cursor:pointer;font-size:12px;padding:0}
+.events-index button:disabled{opacity:.38;cursor:default}
+.event-strip{flex:1;position:relative;height:28px;background:var(--bg-soft);border-bottom:1px solid var(--border)}
+.event-strip button {position:absolute;bottom:0;width:max(2px,.77%);min-height:0!important;background:var(--text-faint)}
+.event-strip .past{background:var(--accent)}
+.event-strip .now,.event-strip button:hover{background:#ffb560;outline:1px solid #ffb560}
 </style>

@@ -45,6 +45,7 @@ try{
  assert.ok(geo.features.length>0)
  for(const line of geo.features){
    assert.equal(line.properties.elevation_m%10,0)
+   assert.ok(Number.isFinite(line.properties.length_m) && line.properties.length_m>0)
    assert.ok(line.geometry.coordinates.every(([x,y,z])=>x>116&&x<117&&y>41&&y<42&&z===line.properties.elevation_m))
  }
  await click('样带分析')
@@ -94,8 +95,7 @@ try{
  await click('CSV')
  assert.equal(await p.evaluate(()=>window.csv.split('\n').length),202)
  await p.evaluateOnNewDocument(()=>{
-   const get=window.fetch
-   window.fetch=(url,...args)=>String(url).includes('localhost:1188')?Promise.reject(new Error('offline')):get(url,...args)
+   Object.defineProperty(navigator,'onLine',{value:false})
  })
  await p.setViewport({width:390,height:844,isMobile:true})
  await p.goto('about:blank')

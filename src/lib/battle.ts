@@ -7,18 +7,16 @@ export const UNIT_TYPES = {
   artillery:  { name: '炮兵', atk: 40, hp: 80, range: 3, every: 3, cooldown: 6 },
 }
 
-let uid = 0
-
-export function spawnUnit(side, type, q, r) {
+function spawnUnit(side, type, q, r, uid:number) {
   const t = UNIT_TYPES[type]
-  return { id: ++uid, side, type, name: `${t.name}-${uid}`, q, r, hp: t.hp, maxHp: t.hp, atk: t.atk, range: t.range, every: t.every, cooldown: t.cooldown, path: [], lastMove: 0, lastFire: -99 }
+  return { id: uid, side, type, name: `${t.name}-${uid}`, q, r, hp: t.hp, maxHp: t.hp, atk: t.atk, range: t.range, every: t.every, cooldown: t.cooldown, path: [], lastMove: 0, lastFire: -99 }
 }
 
 /** 奇数行偏移网格下第 r 行的 q 范围是 [-floor(r/2), cols-1-floor(r/2)] */
 export function createBattle(cells: HexGrid, cols, seedTypes = { red: ['infantry', 'infantry', 'armor', 'armor', 'infantry', 'artillery'], blue: ['infantry', 'armor', 'armor', 'infantry', 'artillery', 'infantry'] }) {
   const units = []
-  seedTypes.red.forEach((t, i) => { const r = 3 + i; units.push(spawnUnit('red', t, -Math.floor(r / 2) + 1, r)) })
-  seedTypes.blue.forEach((t, i) => { const r = 3 + i; units.push(spawnUnit('blue', t, cols - 2 - Math.floor(r / 2), r)) })
+  seedTypes.red.forEach((t, i) => { const r = 3 + i; units.push(spawnUnit('red', t, -Math.floor(r / 2) + 1, r, units.length+1)) })
+  seedTypes.blue.forEach((t, i) => { const r = 3 + i; units.push(spawnUnit('blue', t, cols - 2 - Math.floor(r / 2), r, units.length+1)) })
   for (const u of units) {
     if (!isFree(cells, units, u, u)) {
       for (const n of [{ q: u.q, r: u.r }, ...neighbors(u)]) { if (isFree(cells, units, u, n)) { u.q = n.q; u.r = n.r; break } }
@@ -86,11 +84,6 @@ export function recordBattle(cells: HexGrid, cols, steps, sliceTicks, random = M
   const slices = []
   let cur = []
   const snapshot = () => battle.units.map((u) => ({ q: u.q, r: u.r, hp: u.hp, maxHp: u.maxHp, side: u.side, type: u.type, id: u.id }))
-  // Recording IDs are local to the session, independent of previous live battles.
-  battle.units.forEach((u, index) => {
-    u.id = index + 1
-    u.name = UNIT_TYPES[u.type].name + '-' + u.id
-  })
   const initial = snapshot()
   for (let i = 1; i <= steps; i++) {
     cur.push(...stepBattle(cells, battle, random))

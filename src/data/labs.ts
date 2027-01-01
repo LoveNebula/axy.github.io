@@ -37,7 +37,7 @@ export const labs = {
   wargame: {
     title: '兵棋推演', icon: 'flag', caseId: 'wargame', source: 'lib/battle.ts',
     tip: '暂停后点选单位查看路径。修改双方编制或攻击倍率会重新开局。',
-    principle: '每次推进先检查射程和冷却，再寻找可达路径。单位的行动周期和地形防御系数会改变交战结果，伤害包含随机波动。',
+    principle: '使用固定随机种子重现战报。每次推进先检查射程和冷却，再寻找可达路径。单位的行动周期和地形防御系数会改变交战结果，伤害包含随机波动。',
     fields: { running, speed: slider('推演倍速', 3, 1, 10), squad: slider('每方单位数', 6, 1, 6), power: slider('攻击倍率 (%)', 100, 50, 200, 10) },
   },
   sse: {
@@ -72,9 +72,10 @@ export const labs = {
   },
   canvas: {
     title: 'Canvas 粒子', icon: 'auto_awesome', caseId: 'showcase', source: 'demos/ParticleDemo.vue',
-    tip: '在画布上移动指针或按住拖动，观察粒子偏转。逐步增加数量，对比帧间隔。',
+    tip: '在星空、涡旋和风场之间切换，拖动指针观察粒子偏转。逐步增加数量，对比帧间隔。',
     principle: '粒子按时间差移动，离开边缘后从对侧进入。用距离平方筛选交互范围，每种颜色合并成一条路径批量填充。',
     fields: { running, amount: slider('粒子数量', 1200, 100, 6000, 100), velocity: slider('移动速度', 36, 5, 150),
+      flow: choice('粒子运动','drift',{drift:'星空',vortex:'涡旋',wind:'风场'}), trail: toggle('保留轨迹',false),
       reach: slider('交互半径', 120, 30, 300), attract: toggle('吸引模式', false) },
   },
 }

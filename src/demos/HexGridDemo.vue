@@ -9,6 +9,8 @@
       <q-toggle v-model="showCoords" dense size="sm" label="坐标" />
       <q-toggle v-model="showRange" dense size="sm" :label="radius + ' 格范围'" />
       <q-toggle v-model="budgetMode" dense size="sm" label="代价等时圈" />
+      <q-btn dense flat icon="undo" aria-label="撤销障碍" :disable="!history.length" @click="travel(history,future)"><q-tooltip>撤销障碍</q-tooltip></q-btn>
+      <q-btn dense flat icon="redo" aria-label="重做障碍" :disable="!future.length" @click="travel(future,history)"><q-tooltip>重做障碍</q-tooltip></q-btn>
       <q-btn dense flat size="sm" icon="center_focus_strong" aria-label="全图" @click="fit" />
       <q-btn dense flat size="sm" icon="refresh" aria-label="重置网格与障碍" @click="reset">
         <q-tooltip>重置网格与障碍</q-tooltip>
@@ -43,7 +45,7 @@ import { param } from '@/lib/lab'
 import { triggerRef, computed, onMounted, onBeforeUnmount, reactive, shallowRef, ref, watch } from 'vue'
 import DemoFrame from '@/components/DemoFrame.vue'
 import { useCanvas } from '@/lib/useCanvas'
-import { buildGrid, cellAt, findPath, range, reachable, hexToPixel, axialToOffset, axialToCube } from '@/lib/hex'
+import { type HexCell, buildGrid, cellAt, findPath, range, reachable, hexToPixel, axialToOffset, axialToCube } from '@/lib/hex'
 import { drawMap, drawHex, eventToHex } from '@/lib/hexRender'
 import L from 'leaflet'
 import { BASE_SIZE, terrainLayer, gridBounds } from '@/lib/hexTiles'
@@ -109,7 +111,25 @@ function solve() {
   result.path = r.path; result.visited = r.visited; result.ms = r.ms
 }
 
+type BlockEdit = {cell: HexCell; value: boolean; before: typeof marks; after: typeof marks}
+const history = shallowRef<BlockEdit[]>([])
+const future = shallowRef<BlockEdit[]>([])
+function travel(from:BlockEdit[],to:BlockEdit[]) {
+  const edit = from.pop()
+  if (!edit) return
+  const undo = from === history.value
+  edit.cell.blocked = undo ? !edit.value : edit.value
+  Object.assign(marks,undo ? edit.before : edit.after)
+  to.push(edit)
+  triggerRef(history)
+  triggerRef(future)
+  triggerRef(cells)
+  solve()
+}
 function rebuild() {
+  history.value = []
+  future.value = []
+  hover.value = null
   cells.value = buildGrid(cols.value, rows.value, flat.value)
   const available = [...cells.value.values()].filter(c => !c.blocked && Number.isFinite(c.cost))
   if (!marks.start || !Number.isFinite(cellAt(cells.value, marks.start)?.cost)) marks.start = available[0]
@@ -150,6 +170,9 @@ function onClick(e) {
   if (!cell) return
   if (editBlocks.value) return toggleBlock(h, !cell.blocked)
   if (cell.blocked || (costMode.value === 'terrain' && !Number.isFinite(cell.cost))) return
+  // 点选新的起点后，历史记录中的标记坐标已失效。
+  history.value = []
+  future.value = []
   // 两次点击为一组：先起点，再终点；已有终点时重新从起点开始
   if (!marks.pending) { marks.start = h; marks.goal = null; marks.pending = true }
   else { marks.goal = h; marks.pending = false }
@@ -169,12 +192,15 @@ function toggleBlock(h, val) {
   const cell = cellAt(cells.value, h)
   if (!cell || cell.terrain === 3) return
   if (cell.blocked === val) return
+  const before = {...marks}
   cell.blocked = val
   triggerRef(cells)
   const isMark = (m) => m && m.q === h.q && m.r === h.r
   if (val && isMark(marks.start)) marks.start = null
   if (val && isMark(marks.goal)) marks.goal = null
   marks.pending = Boolean(marks.start && !marks.goal)
+  history.value = [...history.value.slice(-99),{cell,value:val,before,after:{...marks}}]
+  future.value = []
   solve()
   requestDraw()
 }

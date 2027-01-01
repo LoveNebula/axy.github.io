@@ -1,4 +1,17 @@
 export interface Axial { q: number; r: number }
+/** Interpolate only positions. Other properties (including HP) belong to the committed step. */
+export function interpolatePositions<T extends Axial & { id: number }>(
+  previous: (Axial & { id: number })[], current: T[], fraction: number,
+): T[] {
+  if (!previous.length || fraction >= 1) return current
+  const t = Math.max(0, fraction)
+  return current.map((unit, i) => {
+    const start = previous[i]
+    if (start?.id !== unit.id || (start.q === unit.q && start.r === unit.r)) return unit
+    return { ...unit, q: start.q + (unit.q-start.q)*t, r: start.r + (unit.r-start.r)*t }
+  })
+}
+
 export interface HexCell extends Axial {
   terrain: number
   blocked: boolean

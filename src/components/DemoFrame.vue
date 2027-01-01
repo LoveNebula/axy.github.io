@@ -41,4 +41,8 @@ defineProps({
   padding: 10px 16px; border-top: 1px solid var(--border-soft);
   display: flex; gap: 18px; flex-wrap: wrap; align-items: center;
 }
+@container (max-width: 680px) {
+  .demo-head .demo-tools { width:100%; justify-content:flex-start; gap:8px; }
+  .demo-tools :deep(.q-btn-group .q-btn) { min-width:34px; padding-inline:6px; font-size:12px !important; }
+}
 </style>

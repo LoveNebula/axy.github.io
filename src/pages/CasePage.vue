@@ -27,8 +27,14 @@
         </div>
       </header>
 
+      <nav class="try-studio" aria-label="实验场景">
+        <router-link v-for="item in scenes" :key="item.name" :to="{path:labPath(cur.id),query:{params:JSON.stringify(item.values)}}">
+          <b><q-icon name="play_circle"/> {{item.name}} <q-icon name="north_east"/></b>
+          <span>{{item.hint}}</span>
+        </router-link>
+      </nav>
       <section v-if="cur.workflow" class="workflow surf pad q-mb-lg">
-        <h3>关于项目 · 从预警到复核</h3>
+        <h3>{{cur.id==='field'?'实习流程':'关于项目 · 从预警到复核'}}</h3>
         <div class="layers">
           <article v-for="step in cur.workflow" :key="step.name" class="layer">
             <q-icon :name="step.icon" color="primary" size="22px" />
@@ -102,6 +108,7 @@
 </template>
 
 <script setup lang="ts">
+import { presets } from '@/lib/experiment'
 import { labPath } from '@/lib/lab'
 import { computed, defineAsyncComponent, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -115,6 +122,7 @@ const router = useRouter()
 const store = useLinkStore()
 
 const demos = {
+  ParticleDemo: defineAsyncComponent(() => import('@/demos/ParticleDemo.vue')),
   WargameDemo: defineAsyncComponent(() => import('@/demos/WargameDemo.vue')),
   HexGridDemo: defineAsyncComponent(() => import('@/demos/HexGridDemo.vue')),
   RelationGraphDemo: defineAsyncComponent(() => import('@/demos/RelationGraphDemo.vue')),
@@ -124,6 +132,7 @@ const demos = {
 }
 
 const cur = computed(() => getCase(props.id))
+const scenes=computed(()=>presets[labPath(props.id).slice(5)])
 const demoComponent = computed(() => (cur.value?.demo ? demos[cur.value.demo] : null))
 const related = computed(() => {
   const c = cur.value
@@ -192,4 +201,12 @@ h1, h2, h3 { line-height: 1.4; }
   .rel { grid-template-columns: 10px 1fr; }
   .rel .mono { grid-column: 2; }
 }
+.head{background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 9%,var(--card)),var(--card));border:1px solid var(--border);padding:clamp(14px,2vw,30px);border-radius:18px}
+.head h1{line-height:1.3}
+.try-studio{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));margin:0 0 24px}
+.try-studio a{display:grid;gap:7px;align-content:start;border:1px solid var(--border);text-decoration:none;color:var(--text-dim);font-size:13px;padding:16px;border-radius:14px;background:var(--card)}
+.try-studio b{color:var(--accent-3);font-size:15px;display:flex;align-items:center;gap:8px}
+.try-studio .q-icon:last-child{margin-left:auto}
+.try-studio a:hover{border-color:var(--accent-3)}
+@media(max-width:1100px){.head{grid-template-columns:minmax(0,1fr)}.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.metric{min-width:0;overflow-wrap:anywhere;padding:10px 4px}.meta{flex-wrap:wrap}}
 </style>

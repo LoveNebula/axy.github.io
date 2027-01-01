@@ -35,6 +35,8 @@ await page.click('.graph-card [aria-label="下一张"]')
 await page.waitForSelector('.graph-card .q-linear-progress')
 check('轮播显示全部案例的技术覆盖', await page.$$eval('.graph-card .q-linear-progress', nodes => nodes.length === 7))
 await page.click('.graph-card [aria-label="上一张"]')
+await page.waitForSelector('.graph-card canvas')
+await page.click('.graph-card [aria-label=上一张]')
 await page.waitForSelector('.case-graph')
 
 // 2. 联动一：选择案例 → 详情 / 技术栈 / 关系图标题同步
@@ -94,7 +96,10 @@ await page.evaluate(() => {
   input.dispatchEvent(new Event('input', { bubbles: true }))
 })
 await sleep(500)
-check('联动·搜索过滤案例', await page.evaluate(() => [...document.querySelectorAll('.case-row')].filter((r) => !r.classList.contains('hidden')).length === 4))
+check('联动·搜索 Canvas 和 OffscreenCanvas', await page.evaluate(() => {
+  const visible=[...document.querySelectorAll('.case-row:not(.hidden)')]
+  return visible.length===6 && visible.some(row=>row.innerText.includes('SSE')) && visible.some(row=>row.innerText.includes('兵棋'))
+}))
 await page.evaluate(() => {
   const input = document.querySelector('.search input')
   const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set

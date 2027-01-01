@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict'
 import { fixture, encode, restoreFrame, advanceQueues } from '../src/lib/replay.ts'
+import { interpolatePositions } from '../src/lib/hex.ts'
+const before = [{id:1,q:1,r:2,hp:90}]
+const after = [{id:1,q:3,r:1,hp:60}]
+assert.deepEqual(interpolatePositions(before,after,.5),[{id:1,q:2,r:1.5,hp:60}])
+assert.equal(interpolatePositions(before,after,1),after)
+assert.equal(after[0].q,3)
+assert.equal(before[0].q,1)
+assert.equal(interpolatePositions([{...before[0],id:2}],after,.3)[0],after[0])
 const data = fixture()
 assert.deepEqual(data.slices, fixture().slices)
 assert.equal(data.slices.length, 120)

@@ -35,7 +35,9 @@
             <q-icon :name="store.selectedCaseId === c.id ? 'check_circle' : 'chevron_right'" size="19px" />
           </q-item-section>
         </q-item>
-        <div v-if="!store.filteredCases.length" class="faint empty">没有匹配的案例</div>
+        <div v-if="!store.filteredCases.length" class="faint empty">没有匹配的案例
+          <q-btn dense flat color="primary" label="清空筛选" @click="store.query=''; store.filterTechId=null" />
+        </div>
       </q-list>
 
       <!-- 中：案例详情 -->
@@ -134,6 +136,7 @@ const demoArea = ref(null)
 const store = useLinkStore()
 const icons = { field: 'terrain', wargame: 'flag', hexgrid: 'hexagon', 'relation-graph': 'hub', 'sse-replay': 'replay', 'remote-sensing': 'satellite_alt', showcase: 'web' }
 const demos = {
+  ParticleDemo: defineAsyncComponent(() => import('@/demos/ParticleDemo.vue')),
   WargameDemo: defineAsyncComponent(() => import('@/demos/WargameDemo.vue')),
   HexGridDemo: defineAsyncComponent(() => import('@/demos/HexGridDemo.vue')),
   RelationGraphDemo: defineAsyncComponent(() => import('@/demos/RelationGraphDemo.vue')),

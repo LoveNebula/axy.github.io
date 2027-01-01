@@ -35,14 +35,15 @@ export function eventToHex(e, canvas, view, flat) {
  */
 export function drawMap(ctx, w, h, cells, opts) {
   const { size = 18, flat = false, ox = 0, oy = 0, pal, hover = null, path = [], range = [], units = [], showCoords = false } = opts
-  if (opts.overlay) ctx.clearRect(0, 0, w, h)
+  if (opts.base) ctx.drawImage(opts.base, 0, 0, w, h)
+  else if (opts.overlay) ctx.clearRect(0, 0, w, h)
   else {
     ctx.fillStyle = pal.bg
     ctx.fillRect(0, 0, w, h)
   }
 
   // 格子
-  if (!opts.overlay) for (const cell of cells.values()) {
+  if (!opts.overlay && !opts.base) for (const cell of cells.values()) {
     const p = hexToPixel(cell, size, flat)
     const x = p.x + ox, y = p.y + oy
     if (x < -size * 2 || y < -size * 2 || x > w + size * 2 || y > h + size * 2) continue
@@ -86,6 +87,7 @@ export function drawMap(ctx, w, h, cells, opts) {
 
   // 单位
   for (const u of units) {
+    if (u.hp <= 0) continue
     const p = hexToPixel(u, size, flat)
     const x = p.x + ox, y = p.y + oy
     const isSel = opts.selectedUnit === u.id
@@ -145,5 +147,26 @@ export function drawMap(ctx, w, h, cells, opts) {
       const p = hexToPixel(cell, size, flat)
       ctx.fillText(`${cell.q},${cell.r}`, p.x + ox, p.y + oy)
     }
+  }
+}
+// One cache per fixed battle board. The editable Leaflet board has its own tile cache.
+export function fixedBoard(cells: import('./hex').HexGrid) {
+  let key = ''
+  let base: HTMLCanvasElement | OffscreenCanvas
+  let view: ReturnType<typeof fitGrid>
+  return (ctx:CanvasRenderingContext2D, w:number, h:number, pal:ReturnType<typeof import('./theme').palette>) => {
+    const { width, height } = ctx.canvas
+    const next = [w,h,width,height,pal.bg].join('/')
+    if (key !== next) {
+      view = fitGrid(w,h,cells,false)
+      base = typeof OffscreenCanvas === 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(width,height)
+      base.width = width
+      base.height = height
+      const surface = base.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
+      surface.scale(width/w,height/h)
+      drawMap(surface,w,h,cells,{...view,pal})
+      key = next
+    }
+    return {...view,base,pal}
   }
 }

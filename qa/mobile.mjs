@@ -13,7 +13,7 @@ try{
    for(const width of [320,390]){
      await p.setViewport({width,height:844,isMobile:true,hasTouch:true})
      await wait(130)
-     const issues=await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('.demo-frame,.demo-body,.demo-head,.demo-tools,.lab .workspace,.case-page,.stage,.field-nav,.roam')].filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+2).map(e=>[e.className,e.clientWidth,e.scrollWidth]))
+     const issues=await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('.demo-frame,.demo-body,.demo-head,.demo-tools,.lab .workspace,.lab .tabs .q-tabs__content,.case-page,.stage,.field-nav,.roam')].filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+2).map(e=>[e.className,e.clientWidth,e.scrollWidth]))
      assert.deepEqual(issues,[],route+' '+width+' '+JSON.stringify(issues))
    }
    if(route==='lab/field'){

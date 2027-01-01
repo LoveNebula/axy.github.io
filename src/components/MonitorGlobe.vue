@@ -7,6 +7,7 @@
       <q-btn dense flat icon="center_focus_strong" label="定位" :disable="!ready" @click="locate" />
       <q-btn v-if="mode === '3d'" dense flat icon="terrain" label="倾斜" :disable="!ready" @click="tilt" />
       <q-btn dense flat icon="straighten" label="测距" :disable="!ready" :color="measuring ? 'primary' : undefined" @click="measuring = !measuring" />
+      <q-btn dense flat :icon="scanning?'pause':'compare'" :label="scanning?'停止扫查':'自动扫查'" :disable="!ready" @click="toggleScan"/>
       <q-btn dense flat icon="layers" label="图层">
         <q-menu><div class="q-pa-md column" style="width: 236px">
           <q-toggle v-model="online" :disable="custom" label="ArcGIS 在线卫星底图" />
@@ -27,7 +28,7 @@
       <template v-else>
         <span v-if="custom || single < 0" class="stamp left">{{ custom ? '影像 A' : periods[previous].date }}</span>
         <span v-if="custom || single < 0" class="stamp right">{{ custom ? '影像 B' : periods[current].date }}</span>
-        <div v-if="custom || single < 0" class="divider" :style="{left: split + '%'}" @pointerdown="dragStart" @pointermove="drag" role="presentation">
+        <div v-if="custom || single < 0" class="divider" :style="{left: (scanning ? scanPosition : split) + '%'}" @pointerdown="dragStart" @pointermove="drag" role="presentation">
           <q-icon name="unfold_more" size="23px" />
         </div>
         <span class="readout">{{ measuring ? distance || '请选择测距起点' : position || 'WGS84 · 点击地图拾取坐标' }}</span>
@@ -80,7 +81,35 @@ let anchor, builtIn = false
 const files = ref([null, null]), custom = ref(false), busy = ref(false)
 let C, viewer, layers, site, bounds, satellite, observer, job, disposed = false
 
-function dragStart(e) { e.currentTarget.setPointerCapture(e.pointerId) }
+const scanning = ref(false)
+const scanPosition = ref(0)
+let scanFrame = 0
+function stopScan(commit=false) {
+  if(!scanning.value) return
+  cancelAnimationFrame(scanFrame)
+  scanning.value=false
+  if(commit) emit('split',Math.round(scanPosition.value))
+  updateLayers()
+}
+function toggleScan(){
+  if(scanning.value) return stopScan(true)
+  single.value=-1
+  scanPosition.value=props.split
+  scanning.value=true
+  let direction=1, last=performance.now()
+  function slide(time:number) {
+    scanPosition.value=Math.max(10, Math.min(90,scanPosition.value+direction*Math.min(80,time-last)*.016))
+    if(scanPosition.value>=90 || scanPosition.value<=10) direction*=-1
+    last=time
+    viewer.scene.splitPosition=scanPosition.value/100
+    viewer.scene.requestRender()
+    scanFrame=requestAnimationFrame(slide)
+  }
+  scanFrame=requestAnimationFrame(slide)
+}
+watch(single,v=>{if(v>=0)stopScan()})
+onBeforeUnmount(()=>cancelAnimationFrame(scanFrame))
+function dragStart(e) { stopScan(true); e.currentTarget.setPointerCapture(e.pointerId) }
 function drag(e) {
   if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
   const rect = wrap.value.getBoundingClientRect()
@@ -154,13 +183,14 @@ function drawEntities() {
 }
 function updateLayers() {
   if (!viewer || !layers) return
-  viewer.scene.splitPosition = props.split / 100
+  viewer.scene.splitPosition = (scanning.value ? scanPosition.value : props.split) / 100
   const one = single.value
   layers.show(custom.value ? 'A' : one >= 0 ? one : props.previous,
     custom.value ? 'B' : one >= 0 ? one : props.current,
     opacity.value / 100, brightness.value / 100, contrast.value / 100)
 }
 async function loadProject() {
+  stopScan()
   if (!layers) return
   job?.abort()
   job = new AbortController()
@@ -300,9 +330,11 @@ watch(online, async enabled => {
 })
 watch(() => props.project.id, loadProject)
 watch(() => props.split, value => {
+  stopScan()
   if (viewer) { viewer.scene.splitPosition = value / 100; viewer.scene.requestRender() }
 })
-watch([() => props.previous, () => props.current, () => props.split], () => { single.value = -1; updateLayers() })
+watch([() => props.previous, () => props.current], () => { stopScan(); single.value = -1; updateLayers() })
+watch(()=>props.split,()=>{single.value=-1})
 watch([opacity, brightness, contrast, single], updateLayers)
 watch(measuring, clearRuler)
 watch([() => props.selected, () => props.current, () => props.warnings, labels, buildings], drawEntities, { deep: true })

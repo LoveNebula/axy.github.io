@@ -1,12 +1,13 @@
 <template>
   <DemoFrame title="兵棋推演 · 实时沙盘" color="#5b8cff" :fps="fps">
     <template #tools>
-      <q-btn dense flat size="sm" :icon="running ? 'pause' : 'play_arrow'" @click="running = !running">
+      <q-btn dense flat size="sm" :icon="running ? 'pause' : 'play_arrow'" @click="tick>0 && verdict()!=='交战中' ? restart() : running = !running">
         <q-tooltip>{{ running ? '暂停' : '开始推演' }}</q-tooltip>
       </q-btn>
+      <q-btn dense flat size="sm" icon="skip_next" label="单步" :disable="tick>0 && verdict()!=='交战中'" @click="singleStep" />
       <q-slider v-model="speed" :min="1" :max="10" dense snap style="width: 110px" color="accent" />
       <span class="mono faint speed">×{{ speed }}</span>
-      <q-btn dense flat size="sm" icon="restart_alt" @click="init">
+      <q-btn dense flat size="sm" icon="restart_alt" @click="restart">
         <q-tooltip>重新开始</q-tooltip>
       </q-btn>
     </template>
@@ -76,8 +77,8 @@ import { param } from '@/lib/lab'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import DemoFrame from '@/components/DemoFrame.vue'
 import { useCanvas } from '@/lib/useCanvas'
-import { buildGrid, cellAt } from '@/lib/hex'
-import { drawMap, fitGrid, eventToHex } from '@/lib/hexRender'
+import { buildGrid, cellAt, interpolatePositions, hexRound } from '@/lib/hex'
+import { drawMap, fixedBoard, eventToHex } from '@/lib/hexRender'
 import { palette } from '@/lib/theme'
 import { createBattle, stepBattle, aliveCount, verdictOf } from '@/lib/battle'
 
@@ -86,6 +87,7 @@ const ROWS = 15
 
 const canvas = ref(null)
 const cells = shallowRef(buildGrid(COLS, ROWS, false, 11))
+const background = fixedBoard(cells.value)
 const view = { size: 18, ox: 0, oy: 0 }
 const battle = shallowRef(null)
 const events = shallowRef([])
@@ -98,14 +100,32 @@ const hover = ref(null)
 const power = param('power', 100)
 const squad = param('squad', 6)
 watch([power, squad], init)
-const speedRef = { value: 3 }
-watch(speed, (v) => { speedRef.value = v })
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+let previous: { id:number; q:number; r:number }[] = []
+let shown: { id:number; q:number; r:number; hp:number }[] = []
+let seed = 42
+function roll() {
+  seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
+  return seed / 4294967296
+}
+function singleStep() {
+  running.value = false
+  acc = 0
+  step()
+  requestDraw()
+}
 
 let evId = 0
 let acc = 0
 let lastT = 0
 
+function restart() { init(); running.value=true }
 function init() {
+  previous = []
+  shown = []
+  seed = 42
+  lastT = 0
+  requestDraw()
   battle.value = createBattle(cells.value, COLS)
   battle.value.units = battle.value.units.filter((_, index) => index % 6 < squad.value)
   for (const unit of battle.value.units) unit.atk = Math.round(unit.atk * power.value / 100)
@@ -123,8 +143,12 @@ function log(ev) {
 function step() {
   const b = battle.value
   if (!b || (b.tick > 0 && verdictOf(b) !== '交战中')) return
-  for (const ev of stepBattle(cells.value, b)) log(ev)
+  previous = running.value && !reducedMotion.matches
+    ? b.units.map(({ id, q, r }) => ({ id, q, r }))
+    : []
+  for (const ev of stepBattle(cells.value, b, roll)) log(ev)
   tick.value = b.tick
+  if (verdictOf(b) !== '交战中') running.value = false
 }
 
 const units = computed(() => battle.value?.units || [])
@@ -148,30 +172,37 @@ const terrainName = (u) => ({ 0: '平原', 1: '森林', 2: '丘陵', 3: '水域'
 function onMove(e) { hover.value = eventToHex(e, canvas.value, view, false) }
 function onClick(e) {
   const h = eventToHex(e, canvas.value, view, false)
-  const u = units.value.find((x) => x.q === h.q && x.r === h.r)
+  const u = shown.find(x => {
+    const cell = hexRound(x)
+    return x.hp>0 && cell.q === h.q && cell.r === h.r
+  })
   selectedId.value = u ? u.id : null
 }
 
 const { fps, requestDraw } = useCanvas(canvas, {
-  continuous: true,
+  continuous: false,
   name: '推演沙盘',
   onFrame(ctx, w, h, t) {
-    const dt = lastT ? t - lastT : 16
+    const dt = lastT ? Math.min(100, t - lastT) : 16
     lastT = t
     if (running.value) {
-      acc += (dt * speedRef.value) / 120 // 速度 ×1 时约每 120ms 推进一步
+      acc += (dt * speed.value) / 120 // 速度 ×1 时约每 120ms 推进一步
       let guard = 0
       while (acc >= 1 && guard++ < 6) { acc -= 1; step() }
     }
-    Object.assign(view, fitGrid(w, h, cells.value, false))
-    const list = units.value.map((u) => ({ ...u, highlight: u.id === hoverUnit.value }))
+    if (running.value) requestDraw()
+    Object.assign(view, background(ctx, w, h, palette()))
+    shown = interpolatePositions(running.value ? previous : [], units.value, acc)
+    const list = shown.map(u => u.id === hoverUnit.value ? { ...u, highlight:true } : u)
     drawMap(ctx, w, h, cells.value, {
-      ...view, flat: false, pal: palette(), hover: hover.value, path: selected.value?.path || [], range: [],
+      ...view, flat: false, hover: hover.value, path: selected.value?.path || [], range: [],
       units: list, selectedUnit: selectedId.value,
     })
   },
 })
 
+watch([running,speed],()=>{previous=[];lastT=0;requestDraw()})
+watch([hover,hoverUnit,selectedId],requestDraw)
 onMounted(init)
 </script>
 

@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict'
+import puppeteer from 'puppeteer-core'
+import { presets, validate } from '../src/lib/experiment.ts'
+for (const [id,list] of Object.entries(presets)) {
+  for (const {values} of list) validate(id,values)
+  assert.throws(()=>validate(id, JSON.parse('{"__proto__":1}')))
+}
+assert.throws(()=>validate('graph',{count:999999}))
+assert.throws(()=>validate('field',{mode:'invalid'}))
+const browser = await puppeteer.launch({
+  executablePath:process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  args:['--enable-unsafe-swiftshader']
+})
+try {
+  const p = await browser.newPage()
+  const errors = []
+  p.on('pageerror',e=>errors.push(e.message))
+  await p.setViewport({width:1440,height:1080})
+  await p.evaluateOnNewDocument(()=>{
+    Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>window.shared=s}})
+  })
+  const base=process.argv[2] || 'http://localhost:9101/axy.github.io/'
+  const lab=async id=>{
+    await p.goto(base+'#/lab/'+id)
+    await p.waitForFunction(id=>location.hash.startsWith('#/lab/'+id) && document.querySelector('.lab .demo-frame'),{},id)
+  }
+  const click = (sel,title) => p.evaluate((q,t)=>{
+    const el=[...document.querySelectorAll(q)].find(b=>b.textContent.includes(t))
+    if(!el) throw Error(t)
+    el.click()
+  },sel,title)
+  const waitFor = (selector,text)=>p.waitForFunction((s,t)=>document.querySelector(s)?.innerText.includes(t),{timeout:8500},selector,text)
+  await p.goto(base)
+  await p.waitForSelector('.relief canvas',{timeout:5000})
+  await p.waitForFunction(()=>document.querySelector('.relief output')&&!document.querySelector('.relief .loading'))
+  await p.focus('.relief input')
+  await p.keyboard.press('ArrowRight')
+  await waitFor('.relief output','1670')
+  await lab('graph')
+  await p.waitForSelector('.locate')
+  await p.click('.locate button:last-child')
+  await p.waitForSelector('.neighborhood button:nth-child(2)')
+  await p.click('.neighborhood .blk-h button')
+  await click('.scenario button','局部结构')
+  await waitFor('.demo-foot','1000')
+  await click('.session button','暂存')
+  await click('.scenario button','大图压力')
+  await waitFor('.demo-foot','8000')
+  await click('.session button','交换')
+  await waitFor('.demo-foot','1000')
+  await click('.session button','分享参数')
+  const shared=await p.evaluate(()=>window.shared)
+  assert.ok(shared.includes('params='))
+  await p.goto(shared)
+  await p.reload()
+  await waitFor('.demo-foot','1000')
+  console.log('DEM, graph, presets, swap and URL round trip passed')
+  await lab('wargame')
+  await p.waitForSelector('.wg')
+  await click('.scenario button','小队复盘')
+  await click('.demo-tools button','单步')
+  await waitFor('.wg-tick .big','1')
+  await lab('sse')
+  await p.waitForSelector('.events-index')
+  await p.click('[aria-label="下一事件"]')
+  await p.waitForSelector('.event-strip .now')
+  assert.ok(await p.$('.flash .ev'))
+  console.log('Simulation and replay navigation passed')
+  await lab('canvas')
+  await p.waitForSelector('[aria-label="保存粒子图"]')
+  await click('.scenario button','风场')
+  await waitFor('.tip','流线')
+  await p.waitForFunction(()=>document.querySelector('.timing')?.innerText.match(/P95 [0-9]/))
+  await lab('field')
+  await p.waitForSelector('.contour-panel select option:nth-child(2)')
+  await p.$eval('.contour-panel select',e=>{e.selectedIndex=1;e.dispatchEvent(new Event('change'))})
+  await waitFor('.summary small','km')
+  await lab('gis')
+  await p.waitForSelector('.globe .divider')
+  await click('.globe button','自动扫查')
+  await p.waitForFunction(()=>parseFloat(document.querySelector('.globe .divider').style.left)>54)
+  await click('.globe button','停止扫查')
+  assert.deepEqual(errors,[])
+  console.log('Flow field, frame timings, contours and imagery scan passed')
+} finally {await browser.close()}

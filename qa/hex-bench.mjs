@@ -12,30 +12,31 @@ try {
   const page = await browser.newPage()
   console.table(await page.evaluate(async ({hex,theme,render}) => {
     const { buildGrid } = await import(hex)
-    const { drawMap, fitGrid } = await import(render)
+    const { drawMap, fitGrid, fixedBoard } = await import(render)
     const { palette } = await import(theme)
     const ctx = document.createElement('canvas').getContext('2d',{willReadFrequently:true})
     ctx.canvas.width = 1080
     ctx.canvas.height = 420
-    return [[30,18],[50,30]].map(([cols, rows])=>{
+    return [[26,15],[30,18],[50,30]].map(([cols, rows])=>{
       const cells = buildGrid(cols,rows)
       const points = [...cells.values()]
       const opts = { ...fitGrid(1080,420,cells,false), pal:palette(), flat:false, path:points.slice(0,20) }
-      function elapsed(overlay) {
+      const board=fixedBoard(cells)
+      function elapsed(index) {
         const t = performance.now()
         for (let i=0;i<30;i++) {
-          drawMap(ctx,1080,420,cells,{...opts,overlay,hover:points[i]})
+          drawMap(ctx,1080,420,cells,{...opts,...(index===2?board(ctx,1080,420,opts.pal):{}),overlay:index===1,hover:points[i]})
           ctx.getImageData(0,0,1,1)
         }
         return (performance.now()-t)/30
       }
-      const samples = [[],[]]
-      for(let i=0;i<8;i++) for(const index of [i%2,1-i%2]) {
-        const ms = elapsed(Boolean(index))
+      const samples = [[],[],[]]
+      for(let i=0;i<8;i++) for(const index of [i%3,(i+1)%3,(i+2)%3]) {
+        const ms = elapsed(index)
         if(i) samples[index].push(ms)
       }
-      const [fullMs,overlayMs] = samples.map(a=>+a.sort((a,b)=>a-b)[3].toFixed(3))
-      return {cells:cells.size,fullMs,overlayMs}
+      const [fullMs,overlayMs,cachedMs] = samples.map(a=>+a.sort((a,b)=>a-b)[3].toFixed(3))
+      return {cells:cells.size,fullMs,overlayMs,cachedMs}
     })
   }, {hex,theme,render}))
 } finally { await browser.close() }

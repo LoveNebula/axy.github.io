@@ -12,7 +12,7 @@
       <div v-if="!ready" class="notice">{{ connecting?'正在准备在线图层…':'正在初始化图层…' }}</div>
       <template v-else>
         <div class="sources">
-          <button :class="{selected:options.real}" @click="options.real=true">在线图层</button>
+          <button :class="{selected:options.real}" @click="retryLayers">在线图层</button>
           <button :class="{selected:!options.real}" @click="options.real=false">本地 DEM</button>
         </div>
         <template v-if="options.real">
@@ -93,11 +93,19 @@ function connectBase(){
     }
     if(disposed)return
     ellipsoid=new C.EllipsoidTerrainProvider()
+    if (!navigator.onLine) options.real=false
     ready.value=true
     applyLayers()
   }catch{ /* Keep the local mesh when Cesium terrain is unavailable. */ }
   finally{connecting.value=false}
 }
+function retryLayers(){
+  for(const {id} of entries) if(states[id]==='加载失败') options[id]=true
+  options.real=true
+}
+function offline(){ options.real=false }
+onMounted(()=>window.addEventListener('offline',offline))
+onBeforeUnmount(()=>window.removeEventListener('offline',offline))
 async function loadLayer(id){
   if(!urls[id]||layers[id]||states[id]==='加载中')return
   states[id]='加载中'
@@ -120,7 +128,11 @@ async function loadLayer(id){
     states[id]='已加载'
     applyLayers()
   }catch{
-    if(!disposed){states[id]='加载失败';options[id]=false}
+    if(!disposed) {
+      states[id]='加载失败'
+      options[id]=false
+      if (states.site==='加载失败' && states.dem==='加载失败' && !options.model) offline()
+    }
   }
 }
 function applyLayers(){

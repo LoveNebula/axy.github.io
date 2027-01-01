@@ -6,12 +6,13 @@
         <q-separator vertical inset class="q-mx-sm" />
         <strong>技术实验室</strong>
         <q-space />
+        <q-btn flat round dense :icon="playing ? 'graphic_eq' : 'music_note'" :color="playing ? 'accent' : undefined" aria-label="音乐播放器" @click="panel=!panel" />
         <q-btn flat dense icon="home" to="/" aria-label="返回首页" :label="$q.screen.gt.sm ? '返回首页' : ''" />
         <q-btn flat round dense :icon="full ? 'fullscreen_exit' : 'fullscreen'" aria-label="切换全屏" @click="fullscreen" />
         <q-btn unelevated rounded dense color="primary" icon="tune" aria-label="参数设置" :label="$q.screen.gt.xs ? '参数' : ''" @click="drawer = !drawer" />
       </q-toolbar>
-      <q-tabs :model-value="id" align="left" outside-arrows mobile-arrows inline-label active-color="primary" class="tabs">
-        <q-route-tab v-for="(item, key) in labs" :key="key" :name="key" :icon="item.icon" :label="item.title" :to="'/lab/' + key" no-caps />
+      <q-tabs :model-value="id" align="left" :outside-arrows="!compact" :mobile-arrows="!compact" :inline-label="!compact" active-color="primary" class="tabs">
+        <q-route-tab v-for="(item, key) in labs" :key="key" :name="key" :icon="item.icon" :aria-label="item.title" :label="compact ? shortTitles[key] : item.title" :to="'/lab/' + key" no-caps />
       </q-tabs>
     </q-header>
     <q-drawer v-model="drawer" bordered side="right" :breakpoint="1340" :width="Math.min(304, $q.screen.width - 28)">
@@ -49,8 +50,25 @@
           </div>
           <q-btn flat no-caps icon-right="arrow_forward" label="案例详情" :to="'/case/' + lab.caseId" />
         </div>
-        <div class="text-caption">实验来源与致谢 · <strong class="text-primary">CoderFly</strong></div>
-        <p class="dim">{{ lab.tip }}</p>
+        <div class="experiments">
+          <div class="scenario">
+            <button v-for="preset in presets[id]" :key="preset.name" :aria-pressed="choiceName===preset.name" @click="applyPreset(preset)">
+              <q-icon name="play_circle" />{{preset.name}}
+            </button>
+          </div>
+          <div class="session">
+            <q-btn dense flat no-caps icon="bookmark_add" label="暂存" @click="remember" />
+            <q-btn v-if="saved" dense flat no-caps icon="swap_horiz" label="交换" @click="swap" />
+            <q-btn dense flat no-caps icon="link" label="分享参数" @click="share" />
+          </div>
+        </div>
+        <details v-if="$q.screen.lt.sm" class="dim tip"><summary>操作提示</summary>{{presets[id].find(p=>p.name===choiceName)?.hint || lab.tip}}</details>
+        <p v-else class="dim tip">{{ presets[id].find(p=>p.name===choiceName)?.hint || lab.tip }}</p>
+        <details v-if="saved" class="diff">
+          <summary>与暂存参数对比 · {{ differences.length }} 项变化</summary>
+          <div v-for="item in differences" :key="item.label">{{item.label}}　{{item.before}} → {{item.current}}</div>
+        </details>
+        <div v-if="shareLink" class="manual"><input readonly :value="shareLink" @focus="($event.target as HTMLInputElement).select()" aria-label="复制参数链接"><q-btn flat dense icon="close" @click="shareLink=''" /></div>
         <LabStage :key="id + revision" :settings="settings" :name="demoName" />
         <div class="console surf q-mt-md">
           <q-tabs v-model="tab" dense align="left" active-color="primary" inline-label>
@@ -65,6 +83,7 @@
               <div>
                 <strong class="mono">{{ rate || '—' }} FPS</strong>
                 <div class="dim">页面刷新率 · 平均帧间隔 {{ rate ? (1000 / rate).toFixed(1) + ' ms' : '采样中' }}</div>
+                <div class="timing mono" title="最近约一秒内的第 95 百分位帧间隔">P95 {{ p95 || '—' }} ms · 超过 50 ms 的帧 {{ slowFrames }}</div>
                 <q-btn dense flat color="primary" icon="push_pin" label="记录基准" :disable="!rate" @click="baseline = rate" />
                 <span v-if="baseline">基准 {{ baseline }} FPS · 差值 {{ rate - baseline }}</span>
               </div>
@@ -81,6 +100,7 @@
             </template>
           </div>
         </div>
+        <div class="text-caption faint q-mt-md">实验来源与致谢 · CoderFly</div>
       </q-page>
     </q-page-container>
   </q-layout>
@@ -88,11 +108,13 @@
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, defineComponent, h, onMounted, onUnmounted, provide, ref, watch } from 'vue'
+import { defaults, presets, validate, type Settings } from '@/lib/experiment'
 import { useRoute } from 'vue-router'
 import { useQuasar } from 'quasar'
 import { labs } from '@/data/labs'
 import { getCase } from '@/data/cases'
 import { useLinkStore } from '@/stores/link'
+import { playing, panel } from '@/lib/soundtrack'
 import { labKey } from '@/lib/lab'
 
 const loaders = import.meta.glob('../demos/*.vue')
@@ -108,8 +130,12 @@ const route = useRoute()
 const store = useLinkStore()
 const $q = useQuasar()
 const id = computed(() => String(route.params.id || 'graph') as keyof typeof labs)
+const compact = computed(() => $q.screen.width < 940)
+const shortTitles: Record<keyof typeof labs,string> = {
+  graph:'图谱', hexgrid:'六角', wargame:'推演', sse:'回放', gis:'遥感', field:'实习', canvas:'粒子',
+}
 const lab = computed(() => labs[id.value])
-const demoName = computed(() => id.value === 'canvas' ? 'ParticleDemo' : getCase(lab.value.caseId).demo)
+const demoName = computed(() => getCase(lab.value.caseId).demo)
 const drawer = ref($q.screen.width > 1340)
 const full = ref(false)
 const revision = ref(0)
@@ -130,8 +156,60 @@ function log(text) {
   logs.value.unshift(new Date().toLocaleTimeString() + '  ' + text)
   logs.value.length = Math.min(logs.value.length, 60)
 }
+const choiceName = ref('')
+const shareLink = ref('')
+const snapshots = ref<Record<string,Settings>>({})
+const saved = computed(()=>snapshots.value[id.value])
+const differences = computed(()=>{
+  if(!saved.value) return []
+  return Object.entries(lab.value.fields).flatMap(([key,field])=>{
+    const a=saved.value[key], b=settings.value[key]
+    const label=(v:string|boolean|number)=>typeof v==='boolean'?(v?'开':'关'):field.options?.[v] ?? v
+    return a===b ? [] : [{label:field.label,before:label(a),current:label(b)}]
+  })
+})
+const p95 = ref(0), slowFrames = ref(0)
+const intervals: number[] = []
+let prevTime = 0
+function clearSampling() {
+  frames = last = prevTime = p95.value = slowFrames.value = 0
+  intervals.length = 0
+  samples.value = []
+}
+function applyPreset(preset:{name:string;values:Settings}) {
+  settings.value = validate(id.value,preset.values)
+  choiceName.value = preset.name
+  revision.value++
+  clearSampling()
+  log('载入场景 · '+preset.name)
+}
+function remember() {
+  snapshots.value[id.value] = {...settings.value}
+  if(rate.value) baseline.value = rate.value
+  $q.notify('已暂存本页参数，可修改后交换两组参数')
+}
+function swap() {
+  if (!saved.value) return
+  const previous = saved.value
+  snapshots.value[id.value] = {...settings.value}
+  settings.value = {...previous}
+  revision.value++
+  choiceName.value = ''
+  clearSampling()
+  log('已交换两组参数')
+}
+async function share() {
+  const url = new URL(location.href)
+  url.hash = '/lab/'+id.value+'?params='+encodeURIComponent(JSON.stringify(settings.value))
+  try {
+    await navigator.clipboard.writeText(url.href)
+    $q.notify('参数链接已复制，不含本地数据或实时进度')
+  } catch { shareLink.value = url.href }
+}
 function reset() {
-  settings.value = Object.fromEntries(Object.entries(lab.value.fields).map(([key, f]) => [key, f.initial]))
+  choiceName.value = ''
+  shareLink.value = ''
+  settings.value = defaults(id.value)
   if(id.value==='field' && route.query.tool==='roam')settings.value.mode='roam'
   revision.value++
   log('已加载默认参数 · ' + lab.value.title)
@@ -139,16 +217,30 @@ function reset() {
 function choices(f) {
   return Object.entries(f.options).map(([key, label]) => ({ label, value: typeof f.initial === 'number' ? Number(key) : key }))
 }
-watch(()=>route.query.tool,tool=>{if(id.value==='field')settings.value.mode=tool==='roam'?'roam':'contour'})
-watch(id, () => {
+let frames = 0, last = 0, raf
+watch([id,()=>route.query.tool,()=>route.query.params], () => {
   logs.value = []
-  samples.value = []
+  clearSampling()
   baseline.value = 0
   store.selectCase(lab.value.caseId)
   store.hoverCase(null)
   reset()
+  const params = route.query.params
+  if (typeof params === 'string') {
+    try {
+      if(params.length>4096) throw Error()
+      settings.value = validate(id.value,JSON.parse(params))
+      choiceName.value = presets[id.value].find(p=>JSON.stringify(validate(id.value,p.values))===JSON.stringify(settings.value))?.name || ''
+      log('已应用分享参数')
+    } catch { $q.notify('分享参数无效，已使用默认值') }
+  }
 }, { immediate: true })
 watch(() => ({ ...settings.value }), (next, prev) => {
+  shareLink.value = ''
+  if (choiceName.value) {
+    const preset = presets[id.value].find(p=>p.name===choiceName.value)
+    if (preset && JSON.stringify(next)!==JSON.stringify(validate(id.value,preset.values))) choiceName.value=''
+  }
   for (const [key, value] of Object.entries(next)) {
     if (prev[key] !== value) log(lab.value.fields[key].label + ' → ' + (lab.value.fields[key].options?.[value] ?? value))
   }
@@ -186,15 +278,7 @@ async function restore(event) {
     if (entry.size > 65536) throw Error()
     const data = JSON.parse(await entry.text())
     if (data.lab !== id.value) throw Error()
-    const values = {}
-    for (const [key, f] of Object.entries(lab.value.fields)) {
-      const value = data.params[key]
-      if (typeof value !== typeof f.initial) throw Error()
-      if (f.options && !choices(f).some(item => item.value === value)) throw Error()
-      if (f.min != null && (value < f.min || value > f.max || (value - f.min) % f.step !== 0)) throw Error()
-      values[key] = value
-    }
-    Object.assign(settings.value, values)
+    Object.assign(settings.value,validate(id.value,data.params))
     log('已导入参数')
     $q.notify('已导入参数')
   } catch {
@@ -202,11 +286,16 @@ async function restore(event) {
   }
 }
 
-let frames = 0, last = 0, raf
-function sample(time) {
+function sample(time:number) {
+  if (prevTime && time-prevTime < 2000) intervals.push(time-prevTime)
+  prevTime = time
   if (!last) last = time
   frames++
   if (time - last >= 1000) {
+    intervals.sort((a,b)=>a-b)
+    p95.value = Number(intervals[Math.ceil(intervals.length*.95)-1]?.toFixed(1)) || 0
+    slowFrames.value = intervals.filter(t=>t>50).length
+    intervals.length = 0
     if (time - last < 2000) samples.value = [...samples.value.slice(-29), Math.round(frames * 1000 / (time - last))]
     frames = 0
     last = time
@@ -251,6 +340,13 @@ p { line-height: 1.8; }
 .perf strong { font-size: 21px; }
 .perf svg { width: 100%; height: 76px; }
 .log, pre { max-height: 360px; overflow: auto; font-size: 13px; line-height: 1.85; background: var(--bg-soft); padding: 14px; }
+@media(max-width: 939px) {
+  .tabs { padding: 0 4px; }
+  .tabs :deep(.q-tab) { min-width:0; padding:0 2px; flex:1; min-height:54px; }
+  .tabs :deep(.q-tab__content) { min-width:0; min-height:54px; gap:2px; }
+  .tabs :deep(.q-tab__label) { font-size:12px; line-height:1.3; }
+  .tabs :deep(.q-tab--active) { background:color-mix(in srgb,var(--accent) 8%,transparent); border-radius:10px 10px 0 0; }
+}
 @media(max-width: 760px) {
   .bar { gap: 4px; padding: 0 8px; }
   .brand { font-size: 14px; gap: 4px; }
@@ -261,4 +357,24 @@ p { line-height: 1.8; }
   .console :deep(.q-tab) { padding: 0 9px; }
   .console :deep(.q-tab__icon) { display: none; }
 }
+.experiments,.session,.scenario,.manual{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.experiments{justify-content:space-between;border-bottom:1px solid var(--border);padding:6px 0 13px;margin-top:4px}
+.scenario button{display:flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--accent) 8%,var(--card));color:var(--text);border:1px solid var(--border);border-radius:9px;padding:8px 12px;cursor:pointer;font:inherit;font-size:13px}
+.scenario button:hover,.scenario button[aria-pressed=true]{border-color:var(--accent-3);color:var(--accent-3)}
+.scenario .q-icon{color:var(--accent-3);font-size:17px}
+.session{color:var(--text-dim);font-size:13px}
+.session .q-btn{font-size:13px}
+.tip{margin:12px 0 16px;font-size:13px}
+.timing{color:var(--accent-3);margin:6px 0}
+.manual input{flex:1;min-width:0;color:var(--text);background:var(--card);padding:8px;border:1px solid var(--border)}
+@media(max-width:620px){
+ .intro h1{font-size:23px}
+ .scenario{flex-wrap:nowrap;max-width:100%;overflow:auto}
+ .scenario button{flex:none;min-height:40px;padding:7px 9px}
+ .session{gap:3px}
+ .tip{font-size:12px;margin:6px 0 10px}.tip summary{cursor:pointer}.workspace{padding-top:10px}.intro h1{margin-bottom:4px}.experiments{padding-bottom:2px;gap:0}
+}
+@media(max-width:370px){.bar strong,.bar .q-separator{display:none}}
+.diff{padding:8px 12px;border-radius:9px;background:var(--card);font-size:13px;line-height:1.9;margin-bottom:12px}
+.diff summary{cursor:pointer;color:var(--accent-3)}
 </style>

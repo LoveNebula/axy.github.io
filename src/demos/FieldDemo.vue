@@ -46,7 +46,13 @@
           <div v-if="box" class="summary">
             <div class="stats"><div>等高线<b>{{ lines.length }} 条</b></div><div>高程级<b>{{ levels.length }} 级</b></div></div>
             <span>{{ levels.length ? levels[0]+' – '+levels.at(-1)+' m' : '范围内无等高线，请减小间距或扩大选区' }}</span>
-            <small>按 DEM 像元对齐矩形边界。标签重叠时自动避让。</small>
+            <label v-if="levels.length">显示高程
+              <select v-model="level" aria-label="显示高程">
+                <option :value="null">全部高程</option>
+                <option v-for="z in levels" :key="z" :value="z">{{ z }} m</option>
+              </select>
+            </label>
+            <small v-if="levels.length">当前 {{ visibleLines.length }} 条 · 平面总长约 {{ (totalLength/1000).toFixed(2) }} km</small>
             <button :disabled="!lines.length" @click="exportLines"><q-icon name="download"/> 导出 GeoJSON</button>
           </div>
         </aside>
@@ -226,13 +232,25 @@ function startBox(){
 function fullBox(){clearBox();box.value=[0,0,grid.value.w-1,grid.value.h-1]}
 const lines=computed(()=>contourLines(grid.value,box.value,interval.value))
 const levels=computed(()=>[...new Set(lines.value.map(l=>l.height))].sort((a,b)=>a-b))
+const level=ref<number>(null)
+watch(levels,values=>{if (!values.includes(level.value)) level.value=null})
+const visibleLines=computed(()=>level.value==null?lines.value:lines.value.filter(line=>line.height===level.value))
+function lineLength(points:number[][]) {
+  const {dx,dy}=grid.value
+  let meters=0
+  for(let i=1;i<points.length;i++){
+    meters+=Math.hypot((points[i][0]-points[i-1][0])*dx,(points[i][1]-points[i-1][1])*dy)
+  }
+  return meters
+}
+const totalLength=computed(()=>visibleLines.value.reduce((sum,l)=>sum+lineLength(l.points),0))
 const analysis=computed(()=>mode.value==='contour' && grid.value ? {
-  lines:lines.value,width:width.value,density:density.value,color:lineColor.value,
+  lines:visibleLines.value,width:width.value,density:density.value,color:lineColor.value,
   labelColor:labelColor.value,box:first.value&&corner.value?[...first.value,...corner.value]:box.value,first:first.value
 }:null)
 function exportLines(){
-  const features=lines.value.map(({height,points})=>({
-    type:'Feature',properties:{elevation_m:height},geometry:{type:'LineString',coordinates:points.map(([x,y])=>{
+  const features=visibleLines.value.map(({height,points})=>({
+    type:'Feature',properties:{elevation_m:height,length_m:Number(lineLength(points).toFixed(2))},geometry:{type:'LineString',coordinates:points.map(([x,y])=>{
       const {lon,lat}=grid.value.at(x,y)
       return [lon,lat,height]
     })}
@@ -457,4 +475,5 @@ small,.angles{color:#a5bbca;font-size:11px}
 .stage .toolbar button,.stage .bands button,.stage :deep(.q-btn){min-height:38px}
 .stage select{max-width:100%;font-size:16px}
 }
+.contour-panel select{background:#11283a;color:#c1ede6;border:1px solid #345363;padding:8px;border-radius:8px;max-width:60%}
 </style>

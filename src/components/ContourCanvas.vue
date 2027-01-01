@@ -81,5 +81,5 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.contours { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+.contours { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; opacity:.34; }
 </style>

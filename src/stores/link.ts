@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { cases, getCase } from '@/data/cases'
+import { techs } from '@/data/techs'
 import { phases } from '@/data/phases'
 
 /**
@@ -31,7 +32,7 @@ export const useLinkStore = defineStore('link', () => {
     return cases.filter((c) => {
       if (filterTechId.value && !c.techs.includes(filterTechId.value)) return false
       if (q) {
-        const hay = [c.name, c.short, c.tag, c.summary, ...c.techs].join(' ').toLowerCase()
+        const hay = [c.name, c.short, c.tag, c.summary, ...c.techs, ...c.techs.map(t=>techs[t]?.name)].join(' ').toLowerCase()
         if (!hay.includes(q)) return false
       }
       return true
