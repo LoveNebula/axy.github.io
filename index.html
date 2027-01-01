@@ -54,6 +54,16 @@
       @media(prefers-reduced-motion:reduce){.startup-logo,.startup-tagline,.startup-bar,.startup-msg{animation:none}.startup-bar i{animation:none;width:100%}}
     </style>
     <script>
+      // three-geo 等库内部引用了 Node.js 的 process 对象，浏览器环境需要 polyfill
+      if (typeof window.process === 'undefined') {
+        window.process = {
+          env: {},
+          cwd: function () { return '/' },
+          nextTick: function (fn) { queueMicrotask(fn) },
+          stdout: { write: function () {} },
+          stderr: { write: function () {} },
+        }
+      }
       (function () {
         var screen = document.getElementById('startup')
         function retry() {
