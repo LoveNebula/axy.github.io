@@ -40,6 +40,19 @@ const params = {
   autoRotate: false,
   wireframe: false,
   seed: 42,
+  // 光照参数
+  ambientIntensity: 0.9,
+  sunIntensity: 2.0,
+  fillIntensity: 0.6,
+  hemiIntensity: 0.7,
+  exposure: 1.6,
+  // 相机参数
+  fov: 55,
+  cameraDistance: 280,
+  // 渲染参数
+  shadows: true,
+  waterOpacity: 0.75,
+  bgColor: '#1a2332',
 }
 
 let renderer: THREE.WebGLRenderer
@@ -51,6 +64,11 @@ let water: THREE.Mesh
 let gui: GUI
 let animationId = 0
 let noise2D = createNoise2D(() => params.seed)
+// 光源引用（供 GUI 实时调节）
+let ambientLight: THREE.AmbientLight
+let sunLight: THREE.DirectionalLight
+let fillLight: THREE.DirectionalLight
+let hemiLight: THREE.HemisphereLight
 
 const SIZE = 400
 const SEGMENTS = 256
@@ -154,7 +172,7 @@ function updateWater() {
   const waterMat = new THREE.MeshStandardMaterial({
     color: 0x1e5f8a,
     transparent: true,
-    opacity: 0.75,
+    opacity: params.waterOpacity,
     roughness: 0.1,
     metalness: 0.3,
   })
@@ -180,8 +198,50 @@ function initGUI() {
 
   const envFolder = gui.addFolder('环境')
   envFolder.add(params, 'waterLevel', 0, 1, 0.01).name('水面高度').onChange(updateWater)
+  envFolder.add(params, 'waterOpacity', 0, 1, 0.05).name('水面透明度').onChange((v: number) => {
+    ;(water.material as THREE.MeshStandardMaterial).opacity = v
+  })
   envFolder.add(params, 'fogDensity', 0, 0.02, 0.0005).name('雾效密度').onChange((v: number) => {
-    scene.fog = new THREE.FogExp2(0x1a2332, v)
+    scene.fog = new THREE.FogExp2(params.bgColor, v)
+  })
+  envFolder.addColor(params, 'bgColor').name('背景色').onChange((v: string) => {
+    scene.background = new THREE.Color(v)
+    scene.fog = new THREE.FogExp2(v, params.fogDensity)
+  })
+
+  const lightFolder = gui.addFolder('光照')
+  lightFolder.add(params, 'ambientIntensity', 0, 2, 0.1).name('环境光强度').onChange((v: number) => {
+    ambientLight.intensity = v
+  })
+  lightFolder.add(params, 'sunIntensity', 0, 4, 0.1).name('主光源强度').onChange((v: number) => {
+    sunLight.intensity = v
+  })
+  lightFolder.add(params, 'fillIntensity', 0, 2, 0.1).name('补光强度').onChange((v: number) => {
+    fillLight.intensity = v
+  })
+  lightFolder.add(params, 'hemiIntensity', 0, 2, 0.1).name('半球光强度').onChange((v: number) => {
+    hemiLight.intensity = v
+  })
+  lightFolder.add(params, 'exposure', 0.5, 3, 0.1).name('曝光度').onChange((v: number) => {
+    renderer.toneMappingExposure = v
+  })
+
+  const cameraFolder = gui.addFolder('相机')
+  cameraFolder.add(params, 'fov', 30, 120, 1).name('视野角度').onChange((v: number) => {
+    camera.fov = v
+    camera.updateProjectionMatrix()
+  })
+  cameraFolder.add(params, 'cameraDistance', 100, 600, 10).name('相机距离').onChange((v: number) => {
+    const scale = v / params.cameraDistance
+    camera.position.multiplyScalar(scale)
+    controls.update()
+  })
+
+  const renderFolder = gui.addFolder('渲染')
+  renderFolder.add(params, 'shadows').name('阴影开关').onChange((v: boolean) => {
+    sunLight.castShadow = v
+    renderer.shadowMap.enabled = v
+    renderer.shadowMap.needsUpdate = true
   })
 
   const viewFolder = gui.addFolder('视图')
@@ -203,14 +263,15 @@ function initScene() {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.6
+  renderer.toneMappingExposure = params.exposure
 
   scene = new THREE.Scene()
-  scene.background = new THREE.Color(0x1a2332)
-  scene.fog = new THREE.FogExp2(0x1a2332, params.fogDensity)
+  scene.background = new THREE.Color(params.bgColor)
+  scene.fog = new THREE.FogExp2(params.bgColor, params.fogDensity)
 
-  camera = new THREE.PerspectiveCamera(55, w / h, 0.1, 2000)
-  camera.position.set(180, 160, 180)
+  camera = new THREE.PerspectiveCamera(params.fov, w / h, 0.1, 2000)
+  const dist = params.cameraDistance
+  camera.position.set(dist * 0.64, dist * 0.57, dist * 0.64)
   camera.lookAt(0, 0, 0)
 
   controls = new OrbitControls(camera, renderer.domElement)
@@ -220,34 +281,30 @@ function initScene() {
   controls.maxDistance = 800
   controls.maxPolarAngle = Math.PI / 2 - 0.05
 
-  // 光照系统：提高整体亮度，避免画面过暗
-  // 环境光：提供基础照明，让暗部不死黑
-  const ambient = new THREE.AmbientLight(0xbbccdd, 0.9)
-  scene.add(ambient)
+  // 光照系统：所有参数可通过 lil-gui 实时调节
+  ambientLight = new THREE.AmbientLight(0xbbccdd, params.ambientIntensity)
+  scene.add(ambientLight)
 
-  // 主光源：暖色阳光，从右上前方照射
-  const sun = new THREE.DirectionalLight(0xfff5e6, 2.0)
-  sun.position.set(150, 200, 100)
-  sun.castShadow = true
-  sun.shadow.mapSize.width = 2048
-  sun.shadow.mapSize.height = 2048
-  sun.shadow.camera.near = 0.5
-  sun.shadow.camera.far = 500
-  sun.shadow.camera.left = -200
-  sun.shadow.camera.right = 200
-  sun.shadow.camera.top = 200
-  sun.shadow.camera.bottom = -200
-  sun.shadow.bias = -0.0005
-  scene.add(sun)
+  sunLight = new THREE.DirectionalLight(0xfff5e6, params.sunIntensity)
+  sunLight.position.set(150, 200, 100)
+  sunLight.castShadow = params.shadows
+  sunLight.shadow.mapSize.width = 2048
+  sunLight.shadow.mapSize.height = 2048
+  sunLight.shadow.camera.near = 0.5
+  sunLight.shadow.camera.far = 500
+  sunLight.shadow.camera.left = -200
+  sunLight.shadow.camera.right = 200
+  sunLight.shadow.camera.top = 200
+  sunLight.shadow.camera.bottom = -200
+  sunLight.shadow.bias = -0.0005
+  scene.add(sunLight)
 
-  // 补光：冷色，从左下后方照亮暗部
-  const fill = new THREE.DirectionalLight(0x88aaff, 0.6)
-  fill.position.set(-100, 50, -80)
-  scene.add(fill)
+  fillLight = new THREE.DirectionalLight(0x88aaff, params.fillIntensity)
+  fillLight.position.set(-100, 50, -80)
+  scene.add(fillLight)
 
-  // 半球光模拟天空漫反射
-  const hemi = new THREE.HemisphereLight(0x87ceeb, 0x4a7c59, 0.7)
-  scene.add(hemi)
+  hemiLight = new THREE.HemisphereLight(0x87ceeb, 0x4a7c59, params.hemiIntensity)
+  scene.add(hemiLight)
 
   generateTerrain()
   initGUI()
