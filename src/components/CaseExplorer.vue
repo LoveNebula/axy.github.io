@@ -111,7 +111,8 @@
             <h4>{{ cur.demoTitle }}</h4>
             <p class="dim">{{ cur.demoDesc }}</p>
           </div>
-          <component :is="demoComponent" v-if="demoComponent" :key="cur.id" />
+          <div v-if="!demoReady" style="min-height:320px" />
+          <component :is="demoComponent" v-else-if="demoComponent" :key="cur.id" />
           <div v-else class="link-panel surf">
             <div class="sub-h">本站联动维度</div>
             <div v-for="l in linkDims" :key="l.name" class="link-row">
@@ -127,13 +128,28 @@
 
 <script setup lang="ts">
 import { labPath } from '@/lib/lab'
-import { ref, computed, defineAsyncComponent } from 'vue'
+import { ref, computed, defineAsyncComponent, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useLinkStore } from '@/stores/link'
 import { cases } from '@/data/cases'
 import { techs, techCategories } from '@/data/techs'
 
 const demoArea = ref(null)
 const store = useLinkStore()
+const demoReady = ref(false)
+let observer: IntersectionObserver
+function startDemo() {
+  demoReady.value = true
+  observer?.disconnect()
+}
+watch(() => store.selectedCaseId, startDemo, { once: true })
+onMounted(() => {
+  if (!('IntersectionObserver' in window)) return startDemo()
+  observer = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) startDemo()
+  }, { rootMargin: '120px' })
+  observer.observe(demoArea.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
 const icons = { field: 'terrain', wargame: 'flag', hexgrid: 'hexagon', 'relation-graph': 'hub', 'sse-replay': 'replay', 'remote-sensing': 'satellite_alt', showcase: 'web' }
 const demos = {
   ParticleDemo: defineAsyncComponent(() => import('@/demos/ParticleDemo.vue')),

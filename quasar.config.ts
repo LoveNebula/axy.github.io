@@ -51,6 +51,6 @@ export default defineConfig((/* ctx */) => {
     },
 
     // https://v2.quasar.dev/options/animations
-    animations: 'all',
+    animations: [],
   }
 })

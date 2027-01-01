@@ -17,8 +17,61 @@
     <link rel="icon" type="image/png" sizes="128x128" href="icons/favicon-128x128.png?v=2">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png?v=2">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-icon-180x180.png?v=2">
+
+    <!-- 首屏性能：提前建立到外部资源域名的连接（DNS + TCP + TLS），节省后续请求握手时间 -->
+    <link rel="preconnect" href="https://t0.tianditu.gov.cn" crossorigin>
+    <link rel="preconnect" href="https://t1.tianditu.gov.cn" crossorigin>
+    <link rel="dns-prefetch" href="https://api.injahow.cn">
+    <link rel="dns-prefetch" href="https://t2.tianditu.gov.cn">
+    <link rel="dns-prefetch" href="https://t3.tianditu.gov.cn">
+    <!-- 站点主题色：让地址栏/系统状态栏立即呈现深色，避免白屏闪烁 -->
+    <meta name="color-scheme" content="dark light">
+    <style>html{background:#07090f;color-scheme:dark}@media(prefers-color-scheme:light){html{background:#f6f8fc;color-scheme:light}}</style>
   </head>
   <body>
+    <div id="startup" role="status" aria-live="polite">
+      <div class="startup-inner">
+        <div class="startup-logo">爱星云</div>
+        <div class="startup-tagline">Web GIS · 技术实验室</div>
+        <div class="startup-bar" aria-hidden="true"><i></i></div>
+        <span class="startup-msg">正在打开作品集…</span>
+        <button hidden type="button" onclick="location.reload()">重新加载</button>
+        <noscript>请启用 JavaScript 后刷新页面。</noscript>
+      </div>
+    </div>
+    <style>
+      #startup{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at top,#152d50,#080e1b 75%);color:#d5e6ff;font:15px/1.6 system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+      .startup-inner{display:flex;flex-direction:column;align-items:center;gap:0;max-width:90vw}
+      .startup-logo{font-size:34px;font-weight:700;letter-spacing:1px;background:linear-gradient(100deg,#22d3ee,#5b8cff 60%,#8b5cf6);-webkit-background-clip:text;background-clip:text;color:transparent;animation:startup-in .6s ease-out}
+      .startup-tagline{margin-top:14px;color:#9cb7d1;font-size:13px;letter-spacing:2px;animation:startup-in .7s ease-out .1s backwards}
+      .startup-bar{width:180px;height:3px;margin:32px 0 18px;background:rgba(124,233,222,.12);border-radius:99px;overflow:hidden;animation:startup-in .7s ease-out .2s backwards}
+      .startup-bar i{display:block;height:100%;width:40%;background:linear-gradient(90deg,transparent,#22d3ee,#5b8cff);border-radius:99px;animation:startup-slide 1.4s ease-in-out infinite}
+      .startup-msg{font-size:13px;color:#7e94b2;animation:startup-in .7s ease-out .3s backwards}
+      #startup button{margin:18px auto;padding:10px 20px;border:0;border-radius:10px;background:#83f1df;color:#0b1930;cursor:pointer;font-weight:600}
+      #startup button:not([hidden]){display:block}
+      @keyframes startup-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+      @keyframes startup-slide{0%{transform:translateX(-100%)}100%{transform:translateX(450%)}}
+      @media(prefers-reduced-motion:reduce){.startup-logo,.startup-tagline,.startup-bar,.startup-msg{animation:none}.startup-bar i{animation:none;width:100%}}
+    </style>
+    <script>
+      (function () {
+        var screen = document.getElementById('startup')
+        function retry() {
+          screen.querySelector('.startup-msg').textContent = '加载时间较长，请检查网络或重试。'
+          screen.querySelector('button').hidden = false
+        }
+        var timer = setTimeout(retry, 8000)
+        window.addEventListener('vite:preloadError', retry)
+        window.addEventListener('app-ready', function () {
+          clearTimeout(timer)
+          window.removeEventListener('vite:preloadError', retry)
+          // 淡出骨架，避免突兀消失
+          screen.style.transition = 'opacity .25s ease-out'
+          screen.style.opacity = '0'
+          setTimeout(function(){ screen.remove() }, 280)
+        }, {once:true})
+      })()
+    </script>
     <!-- quasar:entry-point -->
   </body>
 </html>

@@ -30,8 +30,14 @@
         <q-separator />
         <q-carousel v-model="slide" animated :swipeable="slide!==0" infinite class="bg-transparent" height="350px">
           <q-carousel-slide :name="0" class="q-pa-none">
-            <ReliefPreview v-if="supported" @unavailable="supported=false"/>
-            <CaseGraph v-else height="350px" :on-pick="onPick" />
+            <!-- 首屏骨架：异步组件加载完成前显示静态占位，避免白屏 -->
+            <div v-if="!vizReady" class="viz-skeleton">
+              <div class="sk-grid" />
+              <div class="sk-hill" />
+              <span class="sk-text">正在加载地形可视化…</span>
+            </div>
+            <component :is="ReliefPreview" v-else-if="supported" @unavailable="supported=false"/>
+            <component :is="CaseGraph" v-else height="350px" :on-pick="onPick" />
           </q-carousel-slide>
           <q-carousel-slide :name="1" class="column no-wrap justify-evenly">
             <div v-for="item in ranking" :key="item.id">
@@ -49,7 +55,11 @@
             <q-btn rounded unelevated color="primary" class="self-start" icon-right="arrow_forward" label="打开当前案例" :to="'/case/' + store.selectedCaseId" />
           </q-carousel-slide>
           <q-carousel-slide v-if="supported" :name="3" class="q-pa-none">
-            <CaseGraph height="350px" :on-pick="onPick" />
+            <div v-if="!vizReady" class="viz-skeleton">
+              <div class="sk-grid" />
+              <span class="sk-text">正在加载关系图…</span>
+            </div>
+            <component :is="CaseGraph" v-else height="350px" :on-pick="onPick" />
           </q-carousel-slide>
         </q-carousel>
         <q-separator />
@@ -64,11 +74,30 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import ReliefPreview from './ReliefPreview.vue'
+import { ref, computed, onMounted } from 'vue'
 import { cases } from '@/data/cases'
 import { useLinkStore } from '@/stores/link'
-import CaseGraph from '@/components/CaseGraph.vue'
+
+// 首屏性能：ReliefPreview 引入 WebGL2 + geotiff（约 100KB），CaseGraph 引入 d3-force（约 30KB）。
+// 等首屏骨架渲染完成、浏览器空闲后再异步 import 真正的可视化组件。
+const ReliefPreview = ref(null)
+const CaseGraph = ref(null)
+const vizReady = ref(false)
+onMounted(() => {
+  const load = () => {
+    Promise.all([import('./ReliefPreview.vue'), import('./CaseGraph.vue')]).then(([r, g]) => {
+      ReliefPreview.value = r.default
+      CaseGraph.value = g.default
+      vizReady.value = true
+    })
+  }
+  // requestIdleCallback 优先，setTimeout 兜底（Safari）
+  if ('requestIdleCallback' in window) {
+    ;(window as any).requestIdleCallback(load, { timeout: 1500 })
+  } else {
+    setTimeout(load, 200)
+  }
+})
 
 const store = useLinkStore()
 const slide = ref(0)
@@ -137,6 +166,12 @@ h1 { font-size: clamp(38px, 4.2vw, 64px); font-weight: 800; line-height: 1.16; l
   .hero-actions .q-btn:last-child { display: none; }
 }
 .hero .text-grad{background-image:linear-gradient(100deg,var(--accent-3),var(--accent) 58%,var(--accent-2))}
+/* 首屏可视化占位骨架：纯 CSS 渐变，零 JS 依赖，秒出 */
+.viz-skeleton{position:relative;width:100%;height:350px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#1e637340,transparent 65%),linear-gradient(145deg,#10233ecc,#061320f2)}
+.sk-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(125,211,252,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(125,211,252,.06) 1px,transparent 1px);background-size:24px 24px;mask-image:radial-gradient(ellipse 70% 60% at 50% 60%,#000 30%,transparent 80%)}
+.sk-hill{position:absolute;inset:auto 0 0;height:60%;background:linear-gradient(180deg,transparent,rgba(34,211,238,.18));clip-path:polygon(0 100%,0 65%,12% 50%,25% 60%,38% 35%,52% 48%,65% 28%,78% 42%,90% 30%,100% 45%,100% 100%);animation:hill-pulse 3s ease-in-out infinite}
+.sk-text{position:relative;color:#9cb7d1;font-size:13px;letter-spacing:.5px}
+@keyframes hill-pulse{0%,100%{opacity:.6}50%{opacity:1}}
 .hero-text .text-body2{font-size:12px;color:var(--text-faint);margin-bottom:24px}
 .graph-card{box-shadow:0 22px 85px #0516323b;background:var(--card)}
 .graph-card .q-toolbar{height:54px}

@@ -18,9 +18,10 @@ import LabRail from '@/components/LabRail.vue'
 import KpiBar from '@/components/KpiBar.vue'
 import CaseExplorer from '@/components/CaseExplorer.vue'
 import TimelineRail from '@/components/TimelineRail.vue'
-import PathLab from '@/components/PathLab.vue'
-import AboutSection from '@/components/AboutSection.vue'
-import TechSection from '@/components/TechSection.vue'
+import { defineAsyncComponent } from 'vue'
+const PathLab = defineAsyncComponent(() => import('@/components/PathLab.vue'))
+const AboutSection = defineAsyncComponent(() => import('@/components/AboutSection.vue'))
+const TechSection = defineAsyncComponent(() => import('@/components/TechSection.vue'))
 </script>
 
 <style scoped lang="scss">
