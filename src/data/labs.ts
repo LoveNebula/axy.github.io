@@ -224,16 +224,4 @@ export const labs = {
       delayFeedback: slider('延迟反馈', 0.4, 0, 0.9, 0.05),
     },
   },
-  'webgpu-particles': {
-    title: 'WebGPU 粒子', icon: 'auto_awesome', caseId: 'webgpu-particles', source: 'demos/WebGPUParticlesDemo.vue',
-    tip: 'WebGPU 计算着色器实现百万级粒子并行模拟。选择场模式（涡旋/引力/斥力），调节引力强度和阻尼。需要 Chrome 113+ 或 Edge 113+。',
-    principle: 'WebGPU 的 compute pipeline 允许在 GPU 上执行通用计算。每个粒子由一个线程处理，64 个线程组成一个工作组。Storage buffer 存储粒子数据，compute shader 更新位置，render pipeline 绘制点精灵。',
-    fields: {
-      running: toggle('运行', true),
-      particleCount: slider('粒子数量', 100000, 10000, 1000000, 10000),
-      gravity: slider('引力强度', 0.5, 0, 2, 0.1),
-      damping: slider('阻尼', 0.99, 0.9, 1, 0.01),
-      fieldMode: choice('场模式', 'vortex', { vortex: '涡旋', attract: '引力', repel: '斥力' }),
-    },
-  },
 }

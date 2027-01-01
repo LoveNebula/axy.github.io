@@ -87,11 +87,6 @@ export const presets: Presets = {
     {name:'Pluck 音色',hint:'短促的三角波 Pluck，快速衰减，适合旋律。',values:{waveform:'triangle',attack:0.01,decay:0.3,sustain:0.2,reverbMix:0.2}},
     {name:'Bass 音色',hint:'锯齿波 Bass，低通滤波器截止频率低，适合低音线。',values:{waveform:'sawtooth',filterFreq:500,attack:0.01,sustain:0.6}},
   ],
-  'webgpu-particles': [
-    {name:'涡旋场',hint:'10 万粒子围绕中心旋转，观察 GPU 并行计算性能。',values:{particleCount:100000,fieldMode:'vortex',gravity:0.5}},
-    {name:'引力场',hint:'粒子向中心聚集，观察引力模拟。',values:{particleCount:100000,fieldMode:'attract',gravity:0.8}},
-    {name:'百万粒子',hint:'挑战极限，100 万粒子的实时模拟。',values:{particleCount:1000000,fieldMode:'vortex',gravity:0.3,damping:0.995}},
-  ],
 }
 
 export function defaults(id:Lab):Settings {

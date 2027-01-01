@@ -15,12 +15,12 @@ import { labs } from '@/data/labs'
 const tones = {
   graph:'#ad96ff',hexgrid:'#4edbd9',wargame:'#759fff',sse:'#fe8ba9',gis:'#84dc98',field:'#fac27e',canvas:'#8dcaff',terrain:'#c4b5fd',
   'reaction-diffusion':'#a78bfa','cellular-automata':'#34d399',lsystem:'#fbbf24',sorting:'#f472b6',voronoi:'#60a5fa',
-  fluid:'#38bdf8',genetic:'#fb923c',raymarching:'#c084fc','audio-synth':'#f87171','webgpu-particles':'#4ade80',
+  fluid:'#38bdf8',genetic:'#fb923c',raymarching:'#c084fc','audio-synth':'#f87171',
 }
 const captions = {
   graph:'力导向布局',hexgrid:'路径代价',wargame:'分步推演',sse:'同步与流控',gis:'双期影像',field:'高程与样带',canvas:'粒子流场',terrain:'实时地形',
   'reaction-diffusion':'Turing 斑图','cellular-automata':'规则涌现',lsystem:'分形生成',sorting:'算法竞速',voronoi:'空间划分',
-  fluid:'Navier-Stokes',genetic:'进化模拟',raymarching:'SDF 渲染','audio-synth':'Web Audio','webgpu-particles':'GPU 计算',
+  fluid:'Navier-Stokes',genetic:'进化模拟',raymarching:'SDF 渲染','audio-synth':'Web Audio',
 }
 </script>
 <style scoped>

@@ -169,7 +169,6 @@ const demos = {
   GeneticDemo: defineAsyncComponent(() => import('@/demos/GeneticDemo.vue')),
   RayMarchingDemo: defineAsyncComponent(() => import('@/demos/RayMarchingDemo.vue')),
   AudioSynthDemo: defineAsyncComponent(() => import('@/demos/AudioSynthDemo.vue')),
-  WebGPUParticlesDemo: defineAsyncComponent(() => import('@/demos/WebGPUParticlesDemo.vue')),
 }
 
 const cur = computed(() => store.selectedCase)
