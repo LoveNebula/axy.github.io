@@ -370,9 +370,13 @@ onBeforeUnmount(() => {
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material]
         mats.forEach(m => {
           // 释放材质关联的纹理
-          Object.values(m).forEach((val: unknown) => {
-            if (val instanceof THREE.Texture) val.dispose()
-          })
+          const mat = m as THREE.MeshStandardMaterial
+          mat.map?.dispose()
+          mat.normalMap?.dispose()
+          mat.roughnessMap?.dispose()
+          mat.metalnessMap?.dispose()
+          mat.aoMap?.dispose()
+          mat.emissiveMap?.dispose()
           m.dispose()
         })
       }
