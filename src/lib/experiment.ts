@@ -37,8 +37,8 @@ export const presets: Presets = {
     {name:'风场',hint:'观察粒子穿过周期变化的速度场形成流线。',values:{flow:'wind',amount:1800,velocity:95,trail:true}},
   ],
   terrain: [
-    {name:'艾格峰',hint:'瑞士阿尔卑斯山经典视角，观察山脊与冰川侵蚀地貌。',values:{autoRotate:true,exaggeration:1.5}},
-    {name:'线框模式',hint:'以线框展示地形网格结构，观察瓦片拼接方式。',values:{wireframe:true,exaggeration:2}},
+    {name:'雪山',hint:'高振幅 + 高八度，观察积雪覆盖的山脊线。',values:{autoRotate:true}},
+    {name:'线框',hint:'以线框模式展示地形网格结构。',values:{wireframe:true}},
   ],
 }
 

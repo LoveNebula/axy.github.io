@@ -80,12 +80,11 @@ export const labs = {
   },
   terrain: {
     title: '3D 地形', icon: 'landscape', caseId: 'terrain', source: 'demos/TerrainDemo.vue',
-    tip: '输入经纬度或选择预设地点，点击「生成地形」拉取实时卫星地形。拖动旋转，滚轮缩放，右键平移。Zoom 越高瓦片越多，加载越慢。',
-    principle: 'three-geo 调用 Mapbox Terrain-RGB API 拉取 DEM 瓦片，每个像素的高程由 (R×65536 + G×256 + B)×0.1 − 10000 解码。瓦片按 Web Mercator 投影拼接成 THREE.BufferGeometry，卫星影像作为纹理贴面。getTerrainRgb 返回 THREE.Group，children 是每个瓦片对应的 THREE.Mesh。',
+    tip: '右侧 lil-gui 面板实时调参：噪声频率控制地形复杂度，振幅控制山高，八度控制细节层次，山脊锐度让山脊更锋利。水面高度和雾效密度可以改变场景氛围。',
+    principle: 'Simplex Noise 在二维平面上采样，多层叠加（分形布朗运动）生成自然地形。每个顶点的高程决定其颜色：深水→浅水→草地→森林→岩石→积雪。lil-gui 通过 Proxy 监听参数变化，触发地形重新生成。',
     fields: {
       autoRotate: toggle('自动旋转', false),
       wireframe: toggle('线框模式', false),
-      exaggeration: slider('高程夸张', 1, 1, 5, 0.5),
     },
   },
 }
