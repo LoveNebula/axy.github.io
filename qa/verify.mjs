@@ -77,7 +77,7 @@ const filtered = await page.evaluate(() => ({
   chip: document.querySelector('.filter-chip')?.textContent.trim() || '',
   hotRow: document.querySelectorAll('.matrix tr.trow.hot').length,
 }))
-check('联动·点击技术过滤案例并同步矩阵高亮', filtered.visible === 4 && filtered.hotRow === 1, JSON.stringify(filtered))
+check('联动·点击技术过滤案例并同步矩阵高亮', filtered.visible === cases.filter(c=>c.techs.includes('maplibre')).length && filtered.hotRow === 1, JSON.stringify(filtered))
 await page.evaluate(() => document.querySelector('.filter-chip .q-chip__icon--remove')?.click())
 await sleep(300)
 check('联动·移除过滤后恢复全部案例', await page.evaluate(() => [...document.querySelectorAll('.case-row')].filter((r) => !r.classList.contains('hidden')).length) === cases.length)

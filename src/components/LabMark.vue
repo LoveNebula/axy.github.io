@@ -4,6 +4,10 @@
       <path d="M23 38 55 13 78 44 107 21 139 36 119 59 78 44 45 58 23 38 78 44 M55 13 107 21 119 59" opacity=".6"/>
       <circle v-for="([x,y],i) in nodes" :key="i" :cx="x" :cy="y" :r="i===2?6:3" fill="currentColor"/>
     </g>
+    <g v-else-if="id==='vector'">
+      <rect v-for="i in 8" :key="i" :x="26+((i-1)%4)*28" :y="8+Math.floor((i-1)/4)*28" width="26" height="26" rx="3" opacity=".5"/>
+      <circle v-for="i in 86" :key="i" :cx="30+(i*37)%103" :cy="12+(i*i*7)%46" r="1.1" fill="currentColor"/>
+    </g>
     <g v-else-if="id==='hexgrid'||id==='wargame'">
       <path v-for="i in 15" :key="i" d="M0 -10 9 -5 9 5 0 10 -9 5 -9 -5Z" :transform="'translate('+(40+((i-1)%5)*19+(i>5&&i<11?9:0))+' '+(20+Math.floor((i-1)/5)*16)+')'" :fill="i===8||i===12?'currentColor':'none'" :opacity="id==='wargame'?.25:.85"/>
       <path v-if="id==='wargame'" d="M24 53H59L78 20H136M128 13L136 20 128 27" stroke-width="3"/>

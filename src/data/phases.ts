@@ -14,7 +14,7 @@ export const phases = [
     title: 'SSE 回放框架',
     desc: '设计时间分片批量推送、双向流控与全员切片索引同步。',
     status: 'active',
-    cases: ['sse-replay', 'hexgrid'],
+    cases: ['sse-replay', 'hexgrid', 'vector'],
   },
   {
     id: 'p3',

@@ -17,6 +17,7 @@
 | 实验 | 可以尝试的操作 | 实现重点 |
 | --- | --- | --- |
 | [关系图谱](https://lovenebula.github.io/axy.github.io/#/lab/graph) | 定位枢纽或输入编号，沿邻居跳转，比较 1000 和 8000 个节点 | D3 力导向布局、Web Worker、四叉树拾取、Canvas 批量绘制 |
+| [千万级矢量瓦片](https://lovenebula.github.io/axy.github.io/#/lab/vector) | 切换全区和原始点，运行 12 秒固定路线压测 | MapLibre、Worker、MVT、千万级模拟点 |
 | [六边形网格](https://lovenebula.github.io/axy.github.io/#/lab/hexgrid) | 编辑障碍并撤销、重做，对照最少步数和地形代价 | MapLibre 地形瓦片、透明交互层、A* 寻路、分桶 Dijkstra 可达范围 |
 | [兵棋推演](https://lovenebula.github.io/axy.github.io/#/lab/wargame) | 暂停后单步推演，重开复现同一场对局 | 固定随机种子、OffscreenCanvas 地形缓存和动态覆盖层 |
 | [SSE 回放](https://lovenebula.github.io/axy.github.io/#/lab/sse) | 从事件分布跳到上一次或下一次行动，观察慢端背压 | [真实 SSE、本地三端流控、关键帧校验和 MapLibre 航迹](docs/Replay-Lab.md) |
@@ -163,15 +164,15 @@ node qa/music.mjs https://lovenebula.github.io/axy.github.io/  # 检查线上音
 
 [TypeScript 配置](tsconfig.json) 继承 Quasar 生成的配置。应用模块、路由、Pinia、Worker 和 [Quasar 配置](quasar.config.ts) 使用 TypeScript。Vue 组件使用 `lang="ts"`，类型检查覆盖组件脚本及模板。当前未启用全量严格模式。Node 工具和测试保留 MJS。野外实习的 GeoTIFF 和路线 JSON 作为数据资源排除。
 
-MapLibre 三维沙盘版本的源码统计如下。Vue 单文件组件整体计入 Vue，其中的 TypeScript 脚本不会再重复计入 TypeScript。独立脚本和样式按文件类型统计。
+千万级矢量瓦片版本的源码统计如下。Vue 单文件组件整体计入 Vue，其中的 TypeScript 脚本不会再重复计入 TypeScript。独立脚本和样式按文件类型统计。
 
 | 语言 | 源码字节数 | 占比 |
 | --- | ---: | ---: |
-| Vue | 502,943 | 69.56% |
-| TypeScript | 144,678 | 20.01% |
-| JavaScript | 63,911 | 8.84% |
-| SCSS | 6,291 | 0.87% |
-| HTML | 5,256 | 0.73% |
+| Vue | 511,773 | 69.38% |
+| TypeScript | 148,459 | 20.13% |
+| JavaScript | 65,876 | 8.93% |
+| SCSS | 6,291 | 0.85% |
+| HTML | 5,256 | 0.71% |
 
 表中数值按字节计算并分别四舍五入。[语言识别规则](.gitattributes) 将配乐和实习数据标记为资源，排除构建产物和第三方 Cesium 运行库。默认分支的最新数据见 [GitHub Languages](https://api.github.com/repos/LoveNebula/axy.github.io/languages)。
 

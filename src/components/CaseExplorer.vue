@@ -154,6 +154,7 @@ const icons = { field: 'terrain', wargame: 'flag', hexgrid: 'hexagon', 'relation
 const demos = {
   ParticleDemo: defineAsyncComponent(() => import('@/demos/ParticleDemo.vue')),
   WargameDemo: defineAsyncComponent(() => import('@/demos/WargameDemo.vue')),
+  VectorDemo: defineAsyncComponent(() => import('@/demos/VectorDemo.vue')),
   HexGridDemo: defineAsyncComponent(() => import('@/demos/HexGridDemo.vue')),
   RelationGraphDemo: defineAsyncComponent(() => import('@/demos/RelationGraphDemo.vue')),
   SseReplayDemo: defineAsyncComponent(() => import('@/demos/SseReplayDemo.vue')),

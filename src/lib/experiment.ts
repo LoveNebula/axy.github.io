@@ -11,6 +11,10 @@ export const presets: Presets = {
     {name:'局部结构',hint:'放大枢纽并查看相邻节点，注意不同集群间的弱连接。',values:{count:1000,charge:32,gap:4,distance:35}},
     {name:'大图压力',hint:'比较关闭连线前后的帧间隔，观察布局收敛后的变化。',values:{count:8000,charge:10,gap:0,showLinks:false}},
   ],
+  vector: [
+    {name:'精细点阵',hint:'观察街区内部点位分布',values:{radius:1,opacity:1}},
+    {name:'重叠压力',hint:'增大点半径对比像素填充开销',values:{radius:5,opacity:.5}}
+  ],
   hexgrid: [
     {name:'最少步数',hint:'无视地形差异，每走一格代价为 1。',values:{costMode:'uniform',showCoords:true}},
     {name:'地形预算',hint:'预算为 7，观察林地和山地附近的可达边界。',values:{costMode:'terrain',budgetMode:true,radius:7}},

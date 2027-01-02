@@ -132,7 +132,7 @@ const $q = useQuasar()
 const id = computed(() => String(route.params.id || 'graph') as keyof typeof labs)
 const compact = computed(() => $q.screen.width < 940)
 const shortTitles: Record<keyof typeof labs,string> = {
-  graph:'图谱', hexgrid:'六角', wargame:'推演', sse:'回放', gis:'遥感', field:'实习', canvas:'粒子', terrain:'地形',
+  vector:'瓦片', graph:'图谱', hexgrid:'六角', wargame:'推演', sse:'回放', gis:'遥感', field:'实习', canvas:'粒子', terrain:'地形',
   'reaction-diffusion':'反应', lsystem:'分形',
   fluid:'流体', raymarching:'光追', 'audio-synth':'音频', css:'CSS',
 }

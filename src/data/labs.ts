@@ -25,6 +25,12 @@ export const labs = {
       showLinks: toggle('显示连线', true), brushMode: toggle('框选节点', false),
     },
   },
+  vector: {
+    title:'千万级矢量瓦片',icon:'grid_view',caseId:'vector',source:'lib/mvt.worker.ts',
+    tip:'点击原始点进入细节，运行固定路线观察缩放和平移时的帧间隔。',
+    principle:'Worker 以固定种子生成一千万个模拟点，按 Z14 瓦片连续存储。低层级对密度网格求和，高层级按视口取原始点，编码为 MVT 后交给 MapLibre 绘制。压测包含本地切片、解析和渲染，不包含公网下载。',
+    fields:{radius:slider('原始点半径',2,1,6),opacity:slider('透明度',.8,.1,1,.1)}
+  },
   hexgrid: {
     title: '六边形网格', icon: 'hexagon', caseId: 'hexgrid', source: 'lib/hex.ts',
     tip: '依次点选起点和终点，打开编辑障碍后点击网格，再对比路径步数和扩展格数。',

@@ -31,6 +31,15 @@ export const cases = [
     ],
   },
   {
+    id:'vector',name:'千万级矢量瓦片',short:'矢量瓦片',tag:'Web GIS',color:'#36ccbf',status:'实验',role:'地图性能实验',
+    lesson:'数据总量、可见要素与帧间隔需要分别测量。',demo:'VectorDemo',demoTitle:'MapLibre · MVT 压测',
+    demoDesc:'点击原始点或运行固定路线，在同一设备上比较渲染负载。',summary:'一千万个模拟点的分级显示和交互压测。',
+    challenge:'全量 GeoJSON 会增加序列化、主线程解析和显存压力。',
+    solution:'使用 Worker 构建空间索引并按请求生成二进制瓦片，MapLibre 只处理视口附近的数据。',
+    layers:[{name:'索引',desc:'固定种子与紧凑坐标'},{name:'切片',desc:'密度聚合与 MVT 编码'},{name:'交互',desc:'缩放拾取与帧时间统计'}],
+    techs:['maplibre','worker','typescript','vue3'],metrics:[{label:'模拟点',value:'1000 万'},{label:'原始瓦片',value:'1000'},{label:'单次压测',value:'12 秒'}],
+  },
+  {
     id: 'hexgrid',
     name: '六边形网格引擎',
     short: '六边形引擎',

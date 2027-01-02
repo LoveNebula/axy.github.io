@@ -20,18 +20,18 @@ import LabMark from './LabMark.vue'
 import { labs } from '@/data/labs'
 import {computed,ref} from 'vue'
 const groups: Record<string,string[]> = {
-  全部:[], 空间地理:['gis','field','terrain','hexgrid'], 数据推演:['graph','sse','wargame'],
+  全部:[], 空间地理:['vector','gis','field','terrain','hexgrid'], 数据推演:['graph','sse','wargame'],
   创意编程:['canvas','reaction-diffusion','lsystem','fluid','raymarching','audio-synth','css']
 }
 const active=ref('全部')
 const visible=computed(()=>Object.fromEntries(Object.entries(labs).filter(([id])=>!groups[active.value].length || groups[active.value].includes(id))))
 const tones = {
-  graph:'#ad96ff',hexgrid:'#4edbd9',wargame:'#759fff',sse:'#fe8ba9',gis:'#84dc98',field:'#fac27e',canvas:'#8dcaff',terrain:'#c4b5fd',
+  vector:'#57e4cd',graph:'#ad96ff',hexgrid:'#4edbd9',wargame:'#759fff',sse:'#fe8ba9',gis:'#84dc98',field:'#fac27e',canvas:'#8dcaff',terrain:'#c4b5fd',
   'reaction-diffusion':'#a78bfa',lsystem:'#fbbf24',
   fluid:'#38bdf8',raymarching:'#c084fc','audio-synth':'#f87171',css:'#22d3ee',
 }
 const captions = {
-  graph:'力导向布局',hexgrid:'路径代价',wargame:'分步推演',sse:'同步与流控',gis:'双期影像',field:'高程与样带',canvas:'粒子流场',terrain:'实时地形',
+  vector:'MVT 性能压测',graph:'力导向布局',hexgrid:'路径代价',wargame:'分步推演',sse:'同步与流控',gis:'双期影像',field:'高程与样带',canvas:'粒子流场',terrain:'实时地形',
   'reaction-diffusion':'Turing 斑图',lsystem:'分形生成',
   fluid:'Navier-Stokes',raymarching:'SDF 渲染','audio-synth':'Web Audio',css:'现代 CSS',
 }
