@@ -113,21 +113,6 @@ export const labs = {
       colorMap: choice('色彩映射', 'viridis', { viridis: 'Viridis', plasma: 'Plasma', ocean: '海洋' }),
     },
   },
-  'cellular-automata': {
-    title: '元胞自动机', icon: 'grid_on', caseId: 'cellular-automata', source: 'demos/CellularAutomataDemo.vue',
-    tip: '选择预设规则或自定义 B/S 字符串。点击画布绘制细胞，Shift+点击擦除。调节初始密度和演化速度，观察不同规则的涌现模式。',
-    principle: '元胞自动机由网格、状态和规则组成。每个细胞根据邻居状态决定下一时刻的状态。B 规则决定何时出生，S 规则决定何时存活。B3/S23 是 Conway 生命游戏。',
-    fields: {
-      running: toggle('运行', true),
-      birthRule: choice('出生规则', 'B3', { B2: 'B2', B3: 'B3', B36: 'B36', B3678: 'B3678', B35678: 'B35678', B34: 'B34', B1357: 'B1357' }),
-      surviveRule: choice('存活规则', 'S23', { S: 'S', S23: 'S23', S12345: 'S12345', S45678: 'S45678', S5678: 'S5678', S125: 'S125', S34678: 'S34678', S34: 'S34', S1357: 'S1357' }),
-      density: slider('初始密度', 0.3, 0.05, 0.8, 0.05),
-      cellSize: slider('细胞大小', 4, 2, 10, 1),
-      speed: slider('演化速度', 10, 1, 30, 1),
-      colorMode: choice('着色模式', 'age', { age: '年龄', heat: '热力', mono: '单色' }),
-      wrapEdges: toggle('环绕边界', true),
-    },
-  },
   lsystem: {
     title: 'L-System 分形', icon: 'park', caseId: 'lsystem', source: 'demos/LSystemDemo.vue',
     tip: '选择预设分形快速开始，或调节迭代次数、分支角度、长度衰减等参数。开启生长动画观察分形的构建过程。',
@@ -140,27 +125,6 @@ export const labs = {
       lineWidth: slider('线宽', 1.5, 0.5, 3, 0.1),
       colorMode: choice('着色模式', 'gradient', { gradient: '渐变', autumn: '秋色', mono: '单色' }),
       animate: toggle('生长动画', false),
-    },
-  },
-  sorting: {
-    title: '排序竞赛', icon: 'sort', caseId: 'sorting', source: 'demos/SortingDemo.vue',
-    tip: '点击开始让 6 种排序算法并行竞速，观察不同算法在同一数据上的表现。尝试不同的数据分布，理解算法的时间复杂度。',
-    principle: '排序算法的时间复杂度不仅取决于算法本身，还取决于数据分布。快排在随机数据上是 O(n log n)，但在近乎有序的数据上退化为 O(n²)。归并排序稳定但需要额外空间，堆排序不稳定但空间复杂度 O(1)。',
-    fields: {
-      dataSize: slider('数据规模', 50, 20, 100, 10),
-      distribution: choice('数据分布', 'random', { random: '随机', nearly: '近乎有序', reversed: '逆序', duplicates: '大量重复' }),
-      animationSpeed: slider('动画速度', 10, 1, 50, 1),
-    },
-  },
-  voronoi: {
-    title: 'Voronoi 图', icon: 'hexagon', caseId: 'voronoi', source: 'demos/VoronoiDemo.vue',
-    tip: '点击画布添加点，观察 Voronoi 区域的动态调整。点击松弛迭代让点分布趋于均匀，形成美丽的蜂窝结构。',
-    principle: 'Voronoi 图将平面划分为多个区域，每个区域内的点到该区域的种子点最近。Lloyd 松弛通过将每个点移动到其 Voronoi 单元的质心，迭代优化点分布，最终形成均匀的蜂窝结构。',
-    fields: {
-      pointCount: slider('点数', 100, 10, 300, 10),
-      colorMode: choice('着色模式', 'random', { random: '随机', gradient: '渐变', area: '面积' }),
-      showPoints: toggle('显示点', true),
-      showEdges: toggle('显示边', true),
     },
   },
   fluid: {
@@ -176,20 +140,6 @@ export const labs = {
       velocityDissipation: slider('速度消散', 0.99, 0.9, 1, 0.01),
       splatRadius: slider('飞溅半径', 0.25, 0.1, 1, 0.05),
       splatForce: slider('飞溅力度', 6000, 1000, 10000, 500),
-    },
-  },
-  genetic: {
-    title: '遗传算法', icon: 'biotech', caseId: 'genetic', source: 'demos/GeneticDemo.vue',
-    tip: '选择问题类型，点击运行观察种群进化。调节突变率、交叉率、选择压力，理解进化算法的参数敏感性。',
-    principle: '遗传算法模拟自然选择：选择优秀个体、交叉产生后代、变异引入多样性。适应度函数定义了优化目标，种群在适应度景观上逐步进化。',
-    fields: {
-      running: toggle('运行', false),
-      populationSize: slider('种群大小', 100, 20, 500, 20),
-      mutationRate: slider('突变率', 0.01, 0.001, 0.1, 0.001),
-      crossoverRate: slider('交叉率', 0.8, 0.1, 1, 0.05),
-      tournamentSize: slider('锦标赛大小', 3, 2, 10, 1),
-      eliteCount: slider('精英保留', 2, 0, 10, 1),
-      speed: slider('进化速度', 5, 1, 20, 1),
     },
   },
   raymarching: {

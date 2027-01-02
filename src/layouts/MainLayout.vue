@@ -57,7 +57,18 @@
       <router-view />
     </q-page-container>
 
-
+    <q-btn
+      v-show="showTop"
+      round
+      unelevated
+      color="primary"
+      class="back-top"
+      icon="arrow_upward"
+      aria-label="回到顶部"
+      @click="scrollTop"
+    >
+      <q-tooltip anchor="center left" self="center right">回到顶部</q-tooltip>
+    </q-btn>
 
     <q-footer class="site-footer">
       <div class="footer-inner">
@@ -89,6 +100,16 @@ const store = useLinkStore()
 const player = inject<import('vue').Ref<InstanceType<typeof MusicPlayer>>>('musicPlayer')
 const drawer = ref(false)
 const searchBox = ref()
+const showTop = ref(false)
+
+function updateShowTop() {
+  showTop.value = window.scrollY > 400
+}
+function scrollTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+onMounted(() => window.addEventListener('scroll', updateShowTop, { passive: true }))
+onUnmounted(() => window.removeEventListener('scroll', updateShowTop))
 function focusSearch(e: KeyboardEvent) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
@@ -182,6 +203,9 @@ watch(() => store.dark, (v) => $q.dark.set(v))
 .sound-buttons{display:flex;align-items:center;gap:1px;border-radius:24px;background:linear-gradient(120deg,#35caa024,#709afe18);padding:2px 4px;border:1px solid var(--border);flex:none}
 .sound-buttons .mini-bar{color:var(--accent-3)}
 .sound-buttons .active{background:color-mix(in srgb,var(--accent-3) 16%,transparent)}
+.back-top{position:fixed;right:24px;bottom:88px;z-index:2200;box-shadow:var(--shadow-lg);transition:transform .2s ease,opacity .2s ease}
+.back-top:hover{transform:translateY(-3px)}
+@media(max-width:600px){.back-top{right:16px;bottom:80px}}
 @media(max-width:1330px){.sound-buttons .mini-play{display:none}.sound-buttons{background:none;border:none;padding:0}}
 @media(max-width:400px){.toolbar{gap:4px;padding:0 8px}.search :deep(.q-field__prepend){padding-right:4px}.search :deep(input){font-size:12px}}
 </style>

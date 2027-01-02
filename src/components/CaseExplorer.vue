@@ -161,12 +161,8 @@ const demos = {
   RemoteSensingDemo: defineAsyncComponent(() => import('@/demos/RemoteSensingDemo.vue')),
   TerrainDemo: defineAsyncComponent(() => import('@/demos/TerrainDemo.vue')),
   ReactionDiffusionDemo: defineAsyncComponent(() => import('@/demos/ReactionDiffusionDemo.vue')),
-  CellularAutomataDemo: defineAsyncComponent(() => import('@/demos/CellularAutomataDemo.vue')),
   LSystemDemo: defineAsyncComponent(() => import('@/demos/LSystemDemo.vue')),
-  SortingDemo: defineAsyncComponent(() => import('@/demos/SortingDemo.vue')),
-  VoronoiDemo: defineAsyncComponent(() => import('@/demos/VoronoiDemo.vue')),
   FluidDemo: defineAsyncComponent(() => import('@/demos/FluidDemo.vue')),
-  GeneticDemo: defineAsyncComponent(() => import('@/demos/GeneticDemo.vue')),
   RayMarchingDemo: defineAsyncComponent(() => import('@/demos/RayMarchingDemo.vue')),
   AudioSynthDemo: defineAsyncComponent(() => import('@/demos/AudioSynthDemo.vue')),
 }
