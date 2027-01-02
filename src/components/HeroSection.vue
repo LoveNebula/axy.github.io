@@ -176,7 +176,7 @@ body.body--light .hero-text h1 .text-grad { background-image:linear-gradient(100
 }
 .hero .text-grad{background-image:linear-gradient(100deg,var(--accent-3),var(--accent) 58%,var(--accent-2))}
 /* 首屏可视化占位骨架：纯 CSS 渐变，零 JS 依赖，秒出 */
-.viz-skeleton{position:relative;width:100%;height:350px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#1e637340,transparent 65%),linear-gradient(145deg,#10233ecc,#061320f2)}
+.viz-skeleton{position:relative;width:100%;height:100%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#1e637340,transparent 65%),linear-gradient(145deg,#10233ecc,#061320f2)}
 .sk-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(125,211,252,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(125,211,252,.06) 1px,transparent 1px);background-size:24px 24px;mask-image:radial-gradient(ellipse 70% 60% at 50% 60%,#000 30%,transparent 80%)}
 .sk-hill{position:absolute;inset:auto 0 0;height:60%;background:linear-gradient(180deg,transparent,rgba(34,211,238,.18));clip-path:polygon(0 100%,0 65%,12% 50%,25% 60%,38% 35%,52% 48%,65% 28%,78% 42%,90% 30%,100% 45%,100% 100%);animation:hill-pulse 3s ease-in-out infinite}
 .sk-text{position:relative;color:#9cb7d1;font-size:13px;letter-spacing:.5px}

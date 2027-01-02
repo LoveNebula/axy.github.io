@@ -62,9 +62,9 @@ onBeforeUnmount(() => {
 })
 </script>
 <style scoped>
-.relief{position:relative;height:100%;color:var(--text);isolation:isolate}
+.relief{position:relative;height:100%;color:var(--text);isolation:isolate;overflow:hidden;overflow:clip}
 .relief::before{content:'';position:absolute;inset:8% 1%;z-index:-1;background:repeating-radial-gradient(ellipse closest-side,transparent 0 16%,var(--accent-3) 16.2%,transparent 16.6%);opacity:.18;transform:rotate(-10deg);mask-image:linear-gradient(90deg,transparent,black 15% 85%,transparent)}
-canvas{filter:drop-shadow(0 14px 22px #07788d36)}
+canvas{display:block;filter:drop-shadow(0 14px 22px #07788d36)}
 canvas{width:100%;height:100%;touch-action:pan-y;cursor:grab}
 canvas:active{cursor:grabbing}
 .hud,a{position:absolute;top:16px;font-size:12px}
