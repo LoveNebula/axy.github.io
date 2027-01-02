@@ -1,3 +1,5 @@
+import { artNames } from './cssArt.ts'
+
 export interface LabField {
   label: string
   initial: number | boolean | string
@@ -179,9 +181,15 @@ export const labs = {
     tip: '顶部切换场景，逐项体验最新与经典的 CSS 能力。拖动容器查询滑块观察布局自适应，在滚动轨道内感受纯 CSS 滚动驱动动画。',
     principle: '本实验全部由 CSS 驱动，不依赖 JS 动画。backdrop-filter 实现玻璃拟态；color-mix 与 conic-gradient 生成混合色与锥形渐变；@container 让组件随容器而非视口响应；:has() 让父元素感知子状态；animation-timeline: scroll() 与 view() 在滚动时驱动进度条与入场动画，无需监听滚动事件。所有动效遵循 prefers-reduced-motion 降级。',
     fields: {
-      scene: choice('展示场景', 'glass', { glass: '玻璃拟态', gradient: '渐变与混色', container: '容器查询', scroll: '滚动驱动', '3d': '3D 变换', type: '排版', grid: '子网格', filter: '滤镜混合' }),
+      scene: choice('展示场景', 'art', { art:'图案工坊', glass: '玻璃拟态', gradient: '渐变与混色', container: '容器查询', scroll: '滚动驱动', '3d': '3D 变换', type: '排版', grid: '子网格', filter: '滤镜混合' }),
+      design: {...choice('图案','bloom',artNames),mode:'art'},
+      hue: {...slider('色相',164,0,359),mode:'art'},
+      layers: {...slider('层数',14,4,32),mode:'art'},
+      twist: {...slider('扭角',360,90,720,5),mode:'art'},
+      period: {...slider('周期（秒）',6,1,20),mode:'art'},
+      paused: {...toggle('暂停图案',false),mode:'art'},
       reduceMotion: toggle('减弱动效', false),
-      spinning: toggle('立方体旋转', true),
+      spinning: {...toggle('立方体旋转', true),mode:'3d'},
     },
   },
 }

@@ -5,15 +5,16 @@
       <div class="eyebrow">CSS Gallery</div>
       <h1>CSS 样式馆</h1>
       <p class="dim">
-        从经典的居中与浮动，到容器查询、滚动驱动动画与 OKLCH 色彩 —— {{ cssEffects.length }} 个可交互效果，
-        全部由样式表驱动，零 JS 动画。点击卡片查看核心代码。
+        选一幅图案，试试改变它的颜色和节奏。也可以从下方收藏喜欢的效果，查看它们背后的 CSS。
       </p>
       <div class="hero-stats mono">
         <span><b>{{ cssEffects.length }}</b> 效果</span>
         <span><b>{{ cssCategories.length }}</b> 分类</span>
-        <span><b>0</b> JS 动画</span>
+        <span><b>{{designs.length}}</b> 可调图案</span>
       </div>
     </header>
+
+    <CssStudio ref="studio" gallery :quiet="reduceMotion" />
 
     <!-- 工具条 -->
     <div class="css-tools surf">
@@ -27,6 +28,7 @@
       <q-input v-model="query" dense outlined rounded placeholder="搜索效果 / 属性" clearable class="css-search">
         <template #prepend><q-icon name="search" size="16px" /></template>
       </q-input>
+      <button class="cat-chip" :class="{on:onlySaved}" :aria-pressed="onlySaved" @click="onlySaved=!onlySaved"><q-icon name="favorite"/> 收藏 {{ saved.length }}</button>
       <q-toggle v-model="reduceMotion" label="减弱动效" dense />
     </div>
 
@@ -34,9 +36,10 @@
     <div class="css-grid">
       <article v-for="fx in filtered" :key="fx.id" class="fx-card surf" :style="{ '--cat': catColor(fx.cat) }">
         <!-- 预览舞台 -->
-        <div class="fx-stage">
+        <div class="fx-stage" :class="{art:fx.cat==='art'}">
           <!-- 布局 -->
-          <template v-if="fx.id === 'flex-center'">
+          <CssArtwork v-if="fx.cat==='art'" :settings="{...initialArt,design:fx.id as Artwork,hue:artHue(fx.id),paused:true}" />
+          <template v-else-if="fx.id === 'flex-center'">
             <div class="cx-flex-parent"><span class="cx-center-box">居中</span></div>
           </template>
           <template v-else-if="fx.id === 'grid-auto'">
@@ -197,11 +200,13 @@
         <div class="fx-info">
           <div class="fx-title">
             <strong>{{ fx.name }}</strong>
+            <q-btn flat dense round :aria-pressed="saved.includes(fx.id)" :aria-label="'收藏'+fx.name" :icon="saved.includes(fx.id)?'favorite':'favorite_border'" :color="saved.includes(fx.id)?'pink':undefined" @click="favorite(fx.id)" />
             <q-badge v-if="fx.modern" outline color="positive" label="新特性" class="fx-new" />
           </div>
           <p class="fx-desc">{{ fx.desc }}</p>
           <div class="fx-foot">
             <div class="fx-tags"><span v-for="t in fx.tags" :key="t" class="mono">{{ t }}</span></div>
+            <q-btn v-if="fx.cat==='art'" flat dense no-caps icon="tune" label="创作" @click="choose(fx.id)" />
             <q-btn flat dense no-caps icon="code" label="代码" size="sm" @click="openCode(fx)" />
           </div>
         </div>
@@ -210,7 +215,7 @@
 
     <div v-if="!filtered.length" class="empty dim">
       没有匹配的效果
-      <q-btn flat dense color="primary" label="清空筛选" @click="query = ''; cat = ''" />
+      <q-btn flat dense color="primary" label="清空筛选" @click="query = ''; cat = ''; onlySaved=false" />
     </div>
 
     <!-- 代码弹窗 -->
@@ -224,13 +229,13 @@
         <q-card-section><pre class="code-pre mono">{{ codeFx?.code }}</pre></q-card-section>
         <q-card-actions align="right">
           <q-btn flat no-caps icon="content_copy" label="复制代码" @click="copyCode" />
-          <q-btn flat no-caps icon="science" label="去实验室调参" to="/lab/css" v-close-popup />
+          <q-btn flat no-caps icon="science" label="去实验室调参" :to="codeFx?.cat==='art'?{path:'/lab/css',query:{params:JSON.stringify({scene:'art',design:codeFx.id,hue:artHue(codeFx.id)})}}:'/lab/css'" v-close-popup />
         </q-card-actions>
       </q-card>
     </q-dialog>
 
     <p class="foot-note dim">
-      全部动画仅使用 transform / opacity / filter，走 GPU 合成层；遵循 prefers-reduced-motion 系统设置。
+      图案工坊可导出独立的 HTML 文件。部分新特性的呈现效果取决于浏览器支持。
       参数化版本见 <router-link to="/lab/css">实验室 · CSS 样式</router-link>。
     </p>
   </q-page>
@@ -239,9 +244,36 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useQuasar } from 'quasar'
-import { cssEffects, cssCategories, type CssEffect } from '@/data/cssEffects'
+import { cssEffects as basics, cssCategories as categories, type CssEffect } from '@/data/cssEffects'
 
+import CssStudio from '@/components/CssStudio.vue'
+import CssArtwork from '@/components/CssArtwork.vue'
+import { initialArt, artNames, recipes, artCode, type Artwork } from '@/data/cssArt'
 const $q = useQuasar()
+const studio = ref<InstanceType<typeof CssStudio>>()
+const cssCategories = [{id:'art',name:'绘画',color:'#4ac9b8',icon:'palette'},...categories]
+const designs = Object.keys(artNames) as Artwork[]
+const artHue = (id:string) => (164 + designs.indexOf(id as Artwork)*49)%360
+const cssEffects:CssEffect[] = [...designs.map(id=>({
+  id, name:artNames[id], cat:'art', desc:recipes[id][1], tags:[recipes[id][0]],
+  code:artCode({...initialArt,design:id,hue:artHue(id)})
+})),...basics]
+function choose(id:string){
+  studio.value?.select(id as Artwork,artHue(id))
+  studio.value?.$el.scrollIntoView({block:'start'})
+}
+const onlySaved = ref(false)
+const saved = ref<string[]>([])
+const storageKey = 'axy-css-favorites'
+try {
+  const ids:unknown = JSON.parse(localStorage.getItem(storageKey) || '[]')
+  if(Array.isArray(ids)) saved.value=cssEffects.map(f=>f.id).filter(id=>ids.includes(id))
+} catch { /* Storage may be unavailable in private browsing. */ }
+function favorite(id:string){
+  saved.value=saved.value.includes(id)?saved.value.filter(v=>v!==id):[...saved.value,id]
+  try { localStorage.setItem(storageKey, JSON.stringify(saved.value)) }
+  catch { $q.notify('当前浏览器只能在本页暂存收藏') }
+}
 const cat = ref('')
 const query = ref('')
 const reduceMotion = ref(false)
@@ -258,8 +290,9 @@ const faqs = [
 
 const catColor = (id: string) => cssCategories.find((c) => c.id === id)?.color || 'var(--accent)'
 const filtered = computed(() => {
-  const q = query.value.trim().toLowerCase()
+  const q = (query.value || '').trim().toLowerCase()
   return cssEffects.filter((fx) =>
+    (!onlySaved.value || saved.value.includes(fx.id)) &&
     (!cat.value || fx.cat === cat.value) &&
     (!q || fx.name.toLowerCase().includes(q) || fx.desc.toLowerCase().includes(q) || fx.tags.some((t) => t.toLowerCase().includes(q))),
   )
@@ -453,4 +486,13 @@ async function copyCode() {
   .css-search { width: 100%; margin-left: 0; }
   .css-grid { grid-template-columns: 1fr; }
 }
+.studio{scroll-margin-top:85px}
+.fx-card{content-visibility:auto;contain-intrinsic-size:auto 355px;min-width:0}
+.fx-stage.art{padding:0}
+.fx-title .q-btn{margin-left:auto}
+.fx-foot{flex-wrap:wrap}
+.fx-tags{min-width:0;overflow-wrap:anywhere}
+.fx-card .fx-stage{grid-template-columns:minmax(0,1fr)}
+.css-hero h1{line-height:1.25}
+@media(max-width:760px){.cat-chips{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:4px}.cat-chip{flex:none}.hero-stats{gap:16px}.css-tools{gap:10px}.css-search{min-width:0}}
 </style>

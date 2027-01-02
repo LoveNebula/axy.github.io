@@ -4,31 +4,31 @@
     <div class="bg-grid" />
     <div class="hero-inner">
       <div class="hero-text">
-        <div class="badge"><span class="dot" />Web GIS &nbsp; / &nbsp; TypeScript &nbsp; / &nbsp; 数据可视化</div>
-        <h1>你好，我是爱星云<br><span class="text-grad">让空间数据动起来</span></h1>
-        <p class="subtitle">
-          我是一名全栈开发者，专注于地图和交互可视化。沿山脊追踪一条等高线，或走进五千个节点的网络，看看数据如何变成可操作的图形。
-        </p>
-        <p class="text-body2 q-mb-md">项目与实践源自 <strong class="text-primary">CoderFly</strong>，感谢支持。</p>
+        <div class="badge"><span class="dot" /> 爱星云 &nbsp; / &nbsp; 前端开发与空间可视化</div>
+        <h1>从一条等高线，<br><span class="text-grad">看见一座山。</span></h1>
+        <p class="subtitle">我是爱星云，用代码画地图，用 CSS 画花。<br>试着旋转山体，或调出自己喜欢的花色。</p>
         <div class="hero-actions">
-          <q-btn no-caps unelevated class="btn-primary" label="查看案例演示" icon-right="arrow_forward" @click="goTo('explorer')" />
+          <q-btn no-caps unelevated class="btn-primary" label="浏览案例" icon-right="arrow_forward" @click="goTo('explorer')" />
           <q-btn no-caps outline class="btn-ghost" label="技术实验室" icon="science" to="/lab" />
           <q-btn no-caps flat label="关于我" icon="person_outline" @click="goTo('about')" />
         </div>
-        <div class="hero-stats mono">
-          <span><b>13</b> 互动实验</span>
-          <span><b>11</b> 地理栅格</span>
-          <span><b>8,000</b> 图谱节点上限</span>
-        </div>
+        <router-link class="feature" to="/css">
+          <span class="flower" aria-hidden="true"><i v-for="n in 14" :key="n" :style="{'--n':n}"/></span>
+          <span><b>CSS 图案工坊</b><small>调色、变形，导出纯 CSS 作品</small></span>
+          <q-icon name="north_east" />
+        </router-link>
+
       </div>
-      <q-card flat bordered class="graph-card">
+      <q-card flat class="graph-card" :class="{landscape:slide===0 && supported}">
         <q-toolbar class="q-px-md">
-          <q-avatar size="34px" color="primary" text-color="white" :icon="views[slide].icon" />
-          <q-toolbar-title class="text-subtitle1 text-weight-bold">{{ views[slide].title }}</q-toolbar-title>
-          <q-badge outline color="primary">{{ slide + 1 }} / {{ views.length }}</q-badge>
+          <q-icon :name="views[slide].icon" size="20px" class="view-icon"/>
+          <q-toolbar-title class="view-name">{{ views[slide].title }}</q-toolbar-title>
+          <div class="dots">
+            <button v-for="(v,i) in views" :key="v.title" :aria-label="v.title" :aria-pressed="slide===i" @click="slide=i"/>
+          </div>
         </q-toolbar>
         <q-separator />
-        <q-carousel v-model="slide" animated :swipeable="slide!==0" infinite class="bg-transparent" height="350px">
+        <q-carousel v-model="slide" animated :swipeable="slide!==0" infinite class="bg-transparent" height="380px">
           <q-carousel-slide :name="0" class="q-pa-none">
             <!-- 首屏骨架：异步组件加载完成前显示静态占位，避免白屏 -->
             <div v-if="!vizReady" class="viz-skeleton">
@@ -39,7 +39,7 @@
             <component :is="ReliefPreview" v-else-if="supported" @unavailable="supported=false"/>
             <component :is="CaseGraph" v-else height="350px" :on-pick="onPick" />
           </q-carousel-slide>
-          <q-carousel-slide :name="1" class="column no-wrap justify-evenly">
+          <q-carousel-slide :name="1" class="ranking thin-scroll">
             <div v-for="item in ranking" :key="item.id">
               <div class="row justify-between items-center q-mb-xs">
                 <span>{{ item.short }}</span>
@@ -74,14 +74,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, shallowRef, computed, onMounted } from 'vue'
 import { cases } from '@/data/cases'
 import { useLinkStore } from '@/stores/link'
 
 // 首屏性能：ReliefPreview 引入 WebGL2 + geotiff（约 100KB），CaseGraph 引入 d3-force（约 30KB）。
 // 等首屏骨架渲染完成、浏览器空闲后再异步 import 真正的可视化组件。
-const ReliefPreview = ref(null)
-const CaseGraph = ref(null)
+const ReliefPreview = shallowRef(null)
+const CaseGraph = shallowRef(null)
 const vizReady = ref(false)
 onMounted(() => {
   const load = () => {
@@ -122,11 +122,7 @@ function onPick() {
 <style scoped lang="scss">
 .hero { position: relative; padding: clamp(38px,5vw,84px) 24px 54px; overflow: hidden; }
 .bg-glow { position: absolute; inset: 0; pointer-events: none; }
-.bg-glow::before, .bg-glow::after { content: ''; position: absolute; border-radius: 50%; filter: blur(130px); }
-.bg-glow::before { width: 620px; height: 620px; background: #5b8cff; top: -180px; left: -140px; opacity: .2; animation: drift1 14s ease-in-out infinite alternate; }
-.bg-glow::after { width: 560px; height: 560px; background: #8b5cf6; bottom: -200px; right: -160px; opacity: .16; animation: drift2 18s ease-in-out infinite alternate; }
-@keyframes drift1 { to { transform: translate(50px, 30px) scale(1.08); } }
-@keyframes drift2 { to { transform: translate(-40px, -30px) scale(1.12); } }
+.bg-glow { background:radial-gradient(ellipse at 80% 35%,#2198991c,transparent 57%),radial-gradient(ellipse at 10% 0%,#537af21c,transparent 58%); }
 .bg-grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%); }
 .hero-inner { position: relative; max-width: 1352px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0,1.1fr); gap: 48px; align-items: center; }
 .badge { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .5px; color: var(--accent-3); background: color-mix(in srgb, var(--accent-3) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent-3) 30%, transparent); padding: 6px 14px; border-radius: 999px; margin-bottom: 22px; backdrop-filter: blur(6px); }
@@ -139,18 +135,31 @@ h1 { font-size: clamp(38px, 4.2vw, 64px); font-weight: 800; line-height: 1.16; l
 .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 32px -10px rgba(91, 140, 255, .7); }
 .btn-ghost { color: var(--text); border-color: var(--border); background: color-mix(in srgb, var(--card) 60%, transparent); padding: 12px 24px; border-radius: 13px; font-weight: 600; transition: transform .2s ease, border-color .2s ease; }
 .btn-ghost:hover { transform: translateY(-2px); border-color: var(--accent); }
-.hero-stats { display: flex; gap: 26px; margin-top: 30px; font-size: 13px; color: var(--text-dim); }
-.hero-stats b { color: var(--text); font-size: 19px; margin-right: 4px; }
+.hero-text .badge { padding:0; border:0; background:none; letter-spacing:1.5px; color:var(--text-dim); backdrop-filter:none }
+.hero-text .dot { background:var(--accent-3); animation:none }
+.hero-text h1 { line-height:1.2; letter-spacing:-.04em; font-weight:750; text-wrap:balance }
+.hero-text h1 .text-grad { background-image:linear-gradient(100deg,#6ce3cf,#8ab8ff) }
+body.body--light .hero-text h1 .text-grad { background-image:linear-gradient(100deg,#08786c,#4056bb) }
+.hero-text .subtitle { margin:0 0 24px; line-height:1.9; text-wrap:pretty }
+.hero .hero-actions .btn-primary { background:#96eddb; color:#092937; box-shadow:none }
+.feature { display:flex; align-items:center; gap:16px; padding:10px 16px 10px 10px; max-width:415px; margin-top:25px; text-decoration:none; color:var(--text); border-radius:16px; border:1px solid var(--border); background:linear-gradient(105deg,#9782ff17,transparent),var(--card); transition:border-color .25s }
+.feature:hover {border-color:var(--accent)}
+.feature .q-icon {margin-left:auto;font-size:18px;color:var(--accent)}
+.feature small {display:block;color:var(--text-dim);margin-top:3px;font-size:12px}
+.flower {flex:none;display:grid;place-items:center;position:relative; width:60px;aspect-ratio:1;background:#0d1c36;border-radius:12px;overflow:hidden}
+.flower i {position:absolute;bottom:50%;width:14px;height:26px;transform-origin:50% 100%;border-radius:100% 0;background:linear-gradient(transparent,hsl(calc(160 + var(--n)*10) 90% 70%));rotate:calc(var(--n)*25.714deg);mix-blend-mode:screen}
+@media(prefers-reduced-motion:no-preference){.flower i{transition:rotate .8s,border-radius .8s}.feature:hover i{rotate:calc(var(--n)*25.714deg + 48deg);border-radius:0 100%}}
+.credit {display:block;margin-top:12px;color:var(--text-faint);font-size:11px}
+@media(max-width:600px){.hero-text h1{font-size:clamp(32px,10vw,44px)}.feature{gap:10px;margin-top:18px}.feature small{font-size:11px}.hero-actions{gap:6px}.hero-text .subtitle{margin-bottom:16px}}
 .graph-card { border-radius: 22px; overflow: hidden; border-color: var(--border); background: color-mix(in srgb, var(--card) 82%, transparent); box-shadow: var(--shadow-lg); position: relative; }
-.graph-card::before { content: ''; position: absolute; inset: 0; border-radius: 22px; padding: 1px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 45%, transparent), transparent 40%, transparent 70%, color-mix(in srgb, var(--accent-2) 40%, transparent)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+
 @media (max-width: 1000px) { .hero-inner { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) {
   .hero { padding: 36px 16px 30px; }
   .hero-inner { gap: 26px; }
   h1 { font-size: clamp(27px, 8vw, 40px); letter-spacing: -1px; }
   .subtitle { font-size: 15px; line-height: 1.8; }
-  .hero-stats { justify-content: space-between; gap: 4px; font-size: 11px; }
-  .hero-stats b { display: block; }
+
   .hero-actions .q-btn { padding: 9px 12px; }
 }
 .graph-card .q-card__actions { flex-wrap: nowrap; }
@@ -175,5 +184,38 @@ h1 { font-size: clamp(38px, 4.2vw, 64px); font-weight: 800; line-height: 1.16; l
 .hero-text .text-body2{font-size:12px;color:var(--text-faint);margin-bottom:24px}
 .graph-card{box-shadow:0 22px 85px #0516323b;background:var(--card)}
 .graph-card .q-toolbar{height:54px}
-@media(max-width:600px){.hero-inner{gap:24px}.graph-card .q-carousel{height:290px!important}.hero-stats{margin-top:22px}.hero-actions .q-btn{min-height:44px}.badge{font-size:11px;letter-spacing:0}}
+@media(max-width:600px){.hero-inner{gap:24px}.graph-card .q-carousel{height:290px!important}.hero-actions .q-btn{min-height:44px}.badge{font-size:11px;letter-spacing:0}}
+.graph-card{border:1px solid var(--border);box-shadow:none}
+.landscape{border-color:transparent;background:none;overflow:visible}
+.landscape .q-carousel{background-image:none}
+.graph-card .q-toolbar{padding:0 16px}
+.view-name{font-size:14px;font-weight:600;letter-spacing:.5px}
+.view-icon{color:var(--accent-3)}
+.dots{display:flex;align-items:center}
+.dots button{display:grid;place-items:center;width:25px;height:36px;background:none;cursor:pointer;border:none;padding:0}
+.dots button::after{content:"";width:7px;height:7px;border-radius:5px;background:var(--text-faint);opacity:.5}
+.dots button[aria-pressed=true]::after{width:21px;background:var(--accent-3);opacity:1}
+.landscape .q-separator{background:var(--border-soft)}
+.graph-card .q-card__actions{padding:4px 8px}
+.ranking{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;align-content:center;font-size:13px}
+.hero{padding-top:clamp(28px,3.8vw,65px);padding-bottom:44px}
+.bg-grid{background-size:40px 40px;mask-image:radial-gradient(ellipse 48% 70% at 72% 47%,#000,transparent)}
+.bg-glow{background:radial-gradient(ellipse 45% 65% at 72% 47%,#18b6ac22,transparent),radial-gradient(ellipse at 5% 0%,#446bdb19,transparent 65%)}
+@media(min-width:1001px){
+ .hero-inner{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:32px}
+ .hero-text h1{font-size:clamp(46px,4.5vw,69px)}
+ .feature{max-width:370px}
+}
+@media(max-width:1000px){.hero-inner{gap:18px}.hero-text{text-align:center}.hero-actions{justify-content:center}.feature,.subtitle{margin-inline:auto}}
+@media(max-width:600px){
+ .hero{padding-block:28px 26px}
+ .hero-text{text-align:left}
+ .hero-actions{justify-content:start}
+ .hero-text .badge{margin-bottom:14px}
+ .feature{margin-inline:0}
+ .graph-card .q-toolbar{padding:0 4px;height:44px;min-height:44px}
+ .view-name{font-size:12px;padding:0 6px}
+ .ranking{grid-template-columns:1fr;overflow-y:auto;align-content:start;gap:10px}
+ .graph-card .q-card__actions{padding:0}
+}
 </style>

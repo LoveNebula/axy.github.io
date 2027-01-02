@@ -1,6 +1,10 @@
 // 联动回归验证：对首页的每一条「联动」与每个演示的关键行为做断言。
 // 用法：node qa/verify.mjs [baseUrl]
 import puppeteer from 'puppeteer-core'
+import { cases } from '../src/data/cases.ts'
+import { phases } from '../src/data/phases.ts'
+import { techs } from '../src/data/techs.ts'
+const canvasCount = cases.filter(c=>[c.name,c.short,c.tag,c.summary,...c.techs,...c.techs.map(k=>techs[k]?.name)].join(' ').toLowerCase().includes('canvas')).length
 
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 
@@ -33,7 +37,7 @@ check('首页渲染', await page.evaluate(() => !!document.querySelector('#explo
 
 await page.click('.graph-card [aria-label="下一张"]')
 await page.waitForSelector('.graph-card .q-linear-progress')
-check('轮播显示全部案例的技术覆盖', await page.$$eval('.graph-card .q-linear-progress', nodes => nodes.length === 7))
+check('轮播显示全部案例的技术覆盖', await page.$$eval('.graph-card .q-linear-progress', nodes => nodes.length) === cases.length)
 await page.click('.graph-card [aria-label="上一张"]')
 await page.waitForSelector('.graph-card canvas')
 await page.click('.graph-card [aria-label=上一张]')
@@ -76,7 +80,7 @@ const filtered = await page.evaluate(() => ({
 check('联动·点击技术过滤案例并同步矩阵高亮', filtered.visible === 2 && filtered.hotRow === 1, JSON.stringify(filtered))
 await page.evaluate(() => document.querySelector('.filter-chip .q-chip__icon--remove')?.click())
 await sleep(300)
-check('联动·移除过滤后恢复全部案例', await page.evaluate(() => [...document.querySelectorAll('.case-row')].filter((r) => !r.classList.contains('hidden')).length === 7))
+check('联动·移除过滤后恢复全部案例', await page.evaluate(() => [...document.querySelectorAll('.case-row')].filter((r) => !r.classList.contains('hidden')).length) === cases.length)
 
 // 5. 联动四：时间轴阶段 → 案例高亮
 await page.evaluate(() => document.querySelector('[data-phase=p3]').click())
@@ -85,7 +89,7 @@ const phaseDim = await page.evaluate(() => ({
   dim: [...document.querySelectorAll('.case-row')].filter((r) => r.classList.contains('is-dim')).length,
   badge: document.querySelector('.link-badge')?.textContent.trim() || '',
 }))
-check('联动·选择阶段后无关案例变暗并显示联动计数', phaseDim.dim === 4 && phaseDim.badge.includes('1 项联动'), JSON.stringify(phaseDim))
+check('联动·选择阶段后无关案例变暗并显示联动计数', phaseDim.dim === cases.length-phases.find(p=>p.id==='p3').cases.length && phaseDim.badge.includes('1 项联动'), JSON.stringify(phaseDim))
 await page.evaluate(() => document.querySelector('[data-phase=p3]').click())
 
 // 6. 联动五：搜索
@@ -96,10 +100,10 @@ await page.evaluate(() => {
   input.dispatchEvent(new Event('input', { bubbles: true }))
 })
 await sleep(500)
-check('联动·搜索 Canvas 和 OffscreenCanvas', await page.evaluate(() => {
+check('联动·搜索 Canvas 和 OffscreenCanvas', await page.evaluate(count => {
   const visible=[...document.querySelectorAll('.case-row:not(.hidden)')]
-  return visible.length===6 && visible.some(row=>row.innerText.includes('SSE')) && visible.some(row=>row.innerText.includes('兵棋'))
-}))
+  return visible.length===count && visible.some(row=>row.innerText.includes('SSE')) && visible.some(row=>row.innerText.includes('兵棋'))
+},canvasCount))
 await page.evaluate(() => {
   const input = document.querySelector('.search input')
   const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
@@ -205,7 +209,8 @@ await page.waitForSelector('.q-drawer .q-slider', { visible: true })
 await sleep(350)
 check('抽屉显示导航和外观设置', await page.evaluate(() =>
   document.querySelector('.q-drawer').getBoundingClientRect().left < innerWidth &&
-  document.querySelectorAll('.q-drawer .q-item').length === 6))
+  document.querySelectorAll('.q-drawer .q-item').length === document.querySelectorAll('.nav-links .q-tab').length &&
+  document.querySelector('.q-drawer').textContent.includes('CSS 样式')))
 await page.click('.q-drawer [aria-label="关闭侧栏"]')
 await sleep(350)
 await clickByText('#about .q-toggle', '动态等高线')

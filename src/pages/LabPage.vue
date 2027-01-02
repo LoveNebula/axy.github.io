@@ -23,7 +23,7 @@
             <q-btn flat dense icon="restart_alt" label="重置" color="primary" @click="reset" />
             <q-btn flat round dense icon="close" aria-label="收起参数" @click="drawer = false" />
           </div>
-          <div v-for="(field, key) in lab.fields" v-show="!field.mode || field.mode===settings.mode" :key="id + key" class="field">
+          <div v-for="(field, key) in lab.fields" v-show="!field.mode || field.mode===(id==='css'?settings.scene:settings.mode)" :key="id + key" class="field">
             <q-toggle v-if="typeof field.initial === 'boolean'" v-model="settings[key]" :label="field.label" left-label class="full-width justify-between" />
             <q-select v-else-if="field.options" v-model="settings[key]" dense outlined emit-value map-options :label="field.label" :options="choices(field)" />
             <template v-else>
@@ -45,7 +45,7 @@
       <q-page class="workspace">
         <div class="intro">
           <div>
-            <div class="eyebrow">Lab / 0{{ Object.keys(labs).indexOf(id) + 1 }}</div>
+            <div class="eyebrow">Lab / {{ String(Object.keys(labs).indexOf(id)+1).padStart(2,'0') }}</div>
             <h1>{{ lab.title }}</h1>
           </div>
           <q-btn flat no-caps icon-right="arrow_forward" label="案例详情" :to="'/case/' + lab.caseId" />
@@ -247,14 +247,14 @@ watch(() => ({ ...settings.value }), (next, prev) => {
     if (prev[key] !== value) log(lab.value.fields[key].label + ' → ' + (lab.value.fields[key].options?.[value] ?? value))
   }
 })
-const sources = import.meta.glob(['../lib/graph.worker.ts','../lib/hex.ts','../lib/battle.ts','../lib/replay.ts','../lib/itinerary.ts','../components/field/FieldRoam.vue','../lib/contours.ts','../lib/field.ts','../components/field/Transect.vue','../components/field/FieldTerrain.vue','../demos/ParticleDemo.vue','../demos/TerrainDemo.vue','../demos/ReactionDiffusionDemo.vue','../demos/LSystemDemo.vue','../demos/FluidDemo.vue','../demos/RayMarchingDemo.vue','../demos/AudioSynthDemo.vue','../demos/CssDemo.vue','../components/MonitorGlobe.vue'], { query: '?raw', import: 'default' })
+const sources = import.meta.glob(['../lib/graph.worker.ts','../lib/hex.ts','../lib/battle.ts','../lib/replay.ts','../lib/itinerary.ts','../components/field/FieldRoam.vue','../lib/contours.ts','../lib/field.ts','../components/field/Transect.vue','../components/field/FieldTerrain.vue','../demos/ParticleDemo.vue','../demos/TerrainDemo.vue','../demos/ReactionDiffusionDemo.vue','../demos/LSystemDemo.vue','../demos/FluidDemo.vue','../demos/RayMarchingDemo.vue','../demos/AudioSynthDemo.vue','../demos/CssDemo.vue','../components/CssStudio.vue','../components/CssArtwork.vue','../data/cssArt.ts','../components/MonitorGlobe.vue'], { query: '?raw', import: 'default' })
 watch([tab, id], async (_, __, cleanup) => {
   if (tab.value !== 'source') return
   let stale = false
   cleanup(() => { stale = true })
   source.value = '正在加载…'
   try {
-    const files = id.value === 'field' ? ['lib/itinerary.ts','components/field/FieldRoam.vue',lab.value.source,'components/field/Transect.vue','lib/field.ts','components/field/FieldTerrain.vue'] : [lab.value.source]
+    const files = id.value === 'css' ? [lab.value.source,'components/CssStudio.vue','components/CssArtwork.vue','data/cssArt.ts'] : id.value === 'field' ? ['lib/itinerary.ts','components/field/FieldRoam.vue',lab.value.source,'components/field/Transect.vue','lib/field.ts','components/field/FieldTerrain.vue'] : [lab.value.source]
     const text = (await Promise.all(files.map(async f => (files.length>1?'// src/'+f+'\n':'') + await sources['../'+f]()))).join('\n\n')
     if (!stale) source.value = text
   } catch {
@@ -383,4 +383,10 @@ p { line-height: 1.8; }
 @media(max-width:370px){.bar strong,.bar .q-separator{display:none}}
 .diff{padding:8px 12px;border-radius:9px;background:var(--card);font-size:13px;line-height:1.9;margin-bottom:12px}
 .diff summary{cursor:pointer;color:var(--accent-3)}
+@media(max-width:680px) {
+  .lab .tabs :deep(.q-tabs__arrow){display:none}
+  .lab .tabs :deep(.q-tabs__content){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+  .lab .tabs :deep(.q-tab),.lab .tabs :deep(.q-tab__content){min-height:44px}
+  .lab .tabs :deep(.q-tab__icon){font-size:18px}
+}
 </style>

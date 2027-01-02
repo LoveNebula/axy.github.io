@@ -67,6 +67,7 @@
           window.removeEventListener('vite:preloadError', retry)
           // 淡出骨架，避免突兀消失
           screen.style.transition = 'opacity .25s ease-out'
+          screen.style.pointerEvents = 'none'
           screen.style.opacity = '0'
           setTimeout(function(){ screen.remove() }, 280)
         }, {once:true})

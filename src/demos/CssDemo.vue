@@ -7,6 +7,7 @@
     </template>
 
     <div class="css-stage" :key="replay" :class="{ 'reduce-motion': reduceMotion }">
+      <CssStudio v-if="scene==='art'" :quiet="reduceMotion" />
       <!-- 1 · 玻璃拟态 + backdrop-filter + 渐变文字 -->
       <section v-show="scene === 'glass'" class="pane">
         <div class="pane-h"><span class="eyebrow">Glassmorphism</span><h3>backdrop-filter · 玻璃拟态</h3></div>
@@ -125,19 +126,20 @@
 
     <template #metrics>
       <span class="mono">纯 CSS 驱动</span>
-      <span class="mono">合成层 <b>{{ gpuLayer }}</b></span>
+      <router-link style="color:var(--accent)" to="/css">浏览 CSS 样式馆 ↗</router-link>
       <span class="mono">动效开关已按 prefers-reduced-motion 降级</span>
     </template>
   </DemoFrame>
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
+import CssStudio from '@/components/CssStudio.vue'
 import DemoFrame from '@/components/DemoFrame.vue'
 import { param } from '@/lib/lab'
 
 // 场景由参数面板控制，但顶部 tools 也提供快捷切换（二者同步）。
-const scene = param('scene', 'glass')
+const scene = param('scene', 'art')
 const reduceMotion = param('reduceMotion', false)
 const spinning = param('spinning', true)
 
@@ -162,14 +164,8 @@ function loop(t) {
   raf = requestAnimationFrame(loop)
 }
 
-const gpuLayer = ref<number | string>('—')
-function countGpuLayers() {
-  // 粗略统计使用 transform/opacity/filter 可合成加速的元素数量
-  const n = document.querySelectorAll('.css-stage .glass-card, .css-stage .cube, .css-stage .para, .css-stage .conic, .css-stage .glass-blob').length
-  gpuLayer.value = n || '—'
-}
-
 const sceneOptions = [
+  { label: '图案工坊', value: 'art' },
   { label: '玻璃拟态', value: 'glass' },
   { label: '渐变与混色', value: 'gradient' },
   { label: '容器查询', value: 'container' },
@@ -205,15 +201,9 @@ const filters = [
   { filter: 'sepia' },
 ]
 
-// 场景切换时刷新合成层统计
-watch(scene, () => {
-  requestAnimationFrame(countGpuLayers)
-})
-
 onMounted(() => {
   disposed = false
   raf = requestAnimationFrame(loop)
-  requestAnimationFrame(countGpuLayers)
 })
 
 onBeforeUnmount(() => {

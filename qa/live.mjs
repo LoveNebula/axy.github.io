@@ -1,6 +1,8 @@
 // 线上站点冒烟检查：打开 https://lovenebula.github.io/axy.github.io/ ，确认渲染、标题、演示与联动。
 import { mkdirSync } from 'node:fs'
 import puppeteer from 'puppeteer-core'
+import { cases } from '../src/data/cases.ts'
+import { labs } from '../src/data/labs.ts'
 mkdirSync('qa/out', { recursive: true })
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const url = process.argv[2] || 'https://lovenebula.github.io/axy.github.io/'
@@ -25,7 +27,7 @@ const info = await page.evaluate(() => ({
   script: [...document.scripts].map((s) => s.src).filter(Boolean).map((s) => s.split('/').pop()),
 }))
 console.log(JSON.stringify(info, null, 1))
-if (!info.heroCanvas || info.labLinks !== 7 || info.cases.length !== 7) {
+if (!info.heroCanvas || info.labLinks !== Object.keys(labs).length || info.cases.length !== cases.length) {
   console.error('首页可视化、实验入口或案例数量异常')
   process.exitCode = 1
 }

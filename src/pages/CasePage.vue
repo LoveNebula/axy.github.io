@@ -122,6 +122,7 @@ const router = useRouter()
 const store = useLinkStore()
 
 const demos = {
+  CssDemo: defineAsyncComponent(() => import('@/demos/CssDemo.vue')),
   ParticleDemo: defineAsyncComponent(() => import('@/demos/ParticleDemo.vue')),
   WargameDemo: defineAsyncComponent(() => import('@/demos/WargameDemo.vue')),
   HexGridDemo: defineAsyncComponent(() => import('@/demos/HexGridDemo.vue')),

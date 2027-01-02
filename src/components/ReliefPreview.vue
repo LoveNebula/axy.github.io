@@ -62,15 +62,21 @@ onBeforeUnmount(() => {
 })
 </script>
 <style scoped>
-.relief{position:relative;height:100%;color:#daebff; background:radial-gradient(ellipse at 50% 68%,#1e63735c,transparent 64%),linear-gradient(145deg,#10233ec9,#061320e6)}
+.relief{position:relative;height:100%;color:var(--text);isolation:isolate}
+.relief::before{content:'';position:absolute;inset:8% 1%;z-index:-1;background:repeating-radial-gradient(ellipse closest-side,transparent 0 16%,var(--accent-3) 16.2%,transparent 16.6%);opacity:.18;transform:rotate(-10deg);mask-image:linear-gradient(90deg,transparent,black 15% 85%,transparent)}
+canvas{filter:drop-shadow(0 14px 22px #07788d36)}
 canvas{width:100%;height:100%;touch-action:pan-y;cursor:grab}
 canvas:active{cursor:grabbing}
 .hud,a{position:absolute;top:16px;font-size:12px}
-.hud{left:18px;color:#a6cbdb;pointer-events:none}
-a{right:18px;color:#7ce9de;text-decoration:none}
+.hud{left:18px;color:var(--text-dim);pointer-events:none}
+a{right:18px;color:var(--accent-3);text-decoration:none}
 .strip{position:absolute;bottom:10px;left:14px;right:14px;display:flex;align-items:center;justify-content:center;gap:12px}
-button{border:1px solid #93d0f03b;border-radius:50%;width:34px;height:34px;color:white;background:#112332;cursor:pointer}
+button{border:1px solid #93d0f03b;border-radius:50%;width:34px;height:34px;color:white;background:var(--card);color:var(--text);cursor:pointer}
 input{accent-color:#ffdc71;width:45%;max-width:230px;cursor:pointer}
-output{color:#ffe293;font-size:13px}
+output{color:var(--text);font-size:13px}
 .loading{position:absolute;inset:45% 0 auto;text-align:center}
+.strip{bottom:4px;gap:10px;border:1px solid var(--border);padding:4px 6px;background:var(--card);border-radius:32px;margin:auto;max-width:403px}
+input{flex:1;min-width:0;margin-inline:6px}
+.hud,a{top:10px}
+@media(max-width:480px){.hud,a{font-size:10px}.hud{left:5px}a{right:5px}.strip{left:0;right:0}}
 </style>
