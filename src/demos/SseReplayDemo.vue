@@ -85,7 +85,7 @@
         <q-btn dense flat label="注入丢片与重复包" :disable="clientA.applied + 2 > slices.length" @click="injectFault" />
         <q-btn dense flat label="注入状态偏差" :disable="!clientA.applied" @click="running = false; verifyFrame(clientA.applied-1, true)" />
         <span class="anchor">{{ audit }}</span>
-        <q-toggle dense v-model="tracks" label="Leaflet 航迹" />
+        <q-toggle dense v-model="tracks" label="MapLibre 航迹" />
       </div>
       <div class="events-index">
         <button aria-label="上一事件" :disabled="!previousEvent" @click="seek(previousEvent)"><q-icon name="first_page"/> 上一事件</button>

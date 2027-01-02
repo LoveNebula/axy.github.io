@@ -1,25 +1,37 @@
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
+import * as ml from '@/lib/maplibre'
 import { hexToPixel, hexCorners, hexKey } from './hex'
 import { palette } from './theme'
 
 export const BASE_SIZE = 10
+// One board pixel equals one Mercator pixel at z10.
+export const BOARD_ZOOM = 10
+function project(x:number,y:number) {
+  const world = 512 * 2 ** BOARD_ZOOM
+  return new ml.MercatorCoordinate(.5+x/world,.5+y/world).toLngLat()
+}
 export function position(h, flat = false) {
-  const { x, y } = hexToPixel(h, BASE_SIZE, flat)
-  return L.latLng(-y, x)
+  const {x,y}=hexToPixel(h,BASE_SIZE,flat)
+  return project(x,y)
+}
+export function boardMap(container:HTMLElement, replay=false) {
+  const map=new ml.Map({container,style:{version:8,sources:{},layers:[]},zoom:BOARD_ZOOM,
+    minZoom:6,maxZoom:replay?15:14,renderWorldCopies:false,attributionControl:false,
+    doubleClickZoom:replay,scrollZoom:!replay,dragRotate:false,maxPitch:0,touchPitch:false})
+  map.touchZoomRotate.disableRotation()
+  map.keyboard.disableRotation()
+  map.addControl(new ml.NavigationControl({showCompass:false}),'top-left')
+  return map
 }
 
 export function gridBounds(cols, rows, flat) {
   const w = flat ? 1.5 * (cols - 1) : Math.sqrt(3) * (cols - .5)
   const h = flat ? Math.sqrt(3) * (rows - .5) : 1.5 * (rows - 1)
-  return L.latLngBounds([10,-10],[-h * BASE_SIZE - 10, w * BASE_SIZE + 10])
+  return new ml.LngLatBounds(project(-10,h*BASE_SIZE+10),project(w*BASE_SIZE+10,-10))
 }
 
 // Iterate only offset rows/columns intersecting this tile, including edge hexes.
 export function terrainLayer(cells, cols, rows, flat, labels, counted?: () => void) {
-  const bounds = gridBounds(cols, rows, flat)
-  const layer = L.gridLayer({ bounds, noWrap: true, keepBuffer: 1, updateWhenIdle: false })
-  layer.createTile = ({ x, y, z }) => {
+  const createTile = ({ x, y, z }) => {
     const tile = document.createElement('canvas')
     const dpr = Math.min(devicePixelRatio || 1, 2)
     tile.width = tile.height = Math.round(256 * dpr)
@@ -60,5 +72,43 @@ export function terrainLayer(cells, cols, rows, flat, labels, counted?: () => vo
     counted?.()
     return tile
   }
-  return layer
+  const cache=new Map<string,HTMLCanvasElement>()
+  const canvas=document.createElement('canvas')
+  canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
+  let map:ml.Map
+  function draw(){
+    const {clientWidth:w,clientHeight:h}=map.getContainer()
+    const dpr=Math.min(devicePixelRatio,2)
+    if(canvas.width!==Math.round(w*dpr))canvas.width=Math.round(w*dpr)
+    if(canvas.height!==Math.round(h*dpr))canvas.height=Math.round(h*dpr)
+    const ctx=canvas.getContext('2d')
+    ctx.setTransform(dpr,0,0,dpr,0,0)
+    ctx.clearRect(0,0,w,h)
+    const origin=map.project([0,0])
+    const zoom=map.getZoom()-BOARD_ZOOM,z=Math.round(zoom),step=256*2**(zoom-z)
+    const end=map.project(gridBounds(cols,rows,flat).getSouthEast())
+    for(let x=Math.max(-1,Math.floor(-origin.x/step));origin.x+x*step<Math.min(w,end.x);x++){
+      for(let y=Math.max(-1,Math.floor(-origin.y/step));origin.y+y*step<Math.min(h,end.y);y++){
+        const key=[x,y,z,dpr].join('/')
+        const tile=cache.get(key)??createTile({x,y,z})
+        cache.delete(key)
+        cache.set(key,tile)
+        if(cache.size>96)cache.delete(cache.keys().next().value)
+        const left=Math.round(origin.x+x*step),top=Math.round(origin.y+y*step)
+        ctx.drawImage(tile,left,top,Math.round(origin.x+(x+1)*step)-left,Math.round(origin.y+(y+1)*step)-top)
+      }
+    }
+  }
+  return {
+    addTo(target:ml.Map){
+      map=target
+      map.getCanvasContainer().prepend(canvas)
+      map.on('move',draw)
+      map.on('resize',draw)
+      draw()
+      return this
+    },
+    redraw(){cache.clear();draw()},
+    remove(){map.off('move',draw);map.off('resize',draw);canvas.remove();cache.clear()}
+  }
 }

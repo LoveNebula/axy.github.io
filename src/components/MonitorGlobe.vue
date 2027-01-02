@@ -28,6 +28,7 @@
     </div>
     <div class="map-wrap" ref="wrap" :data-mode="mode" :data-ready="ready">
       <div class="viewport" ref="host" />
+      <div class="viewport" ref="overlay" :style="{pointerEvents:'none',clipPath:'inset(0 0 0 '+(scanning?scanPosition:split)+'%)'}"/>
       <div v-if="!ready" class="loading"><q-spinner-orbit size="40px" />正在加载工程影像</div>
       <template v-else>
         <span v-if="custom || single < 0" class="stamp left">{{ custom ? '影像 A' : periods[previous].date }}</span>
@@ -46,7 +47,7 @@
     </div>
     <div class="row justify-between items-center q-mt-xs text-caption dim">
       <span>{{ online ? 'ArcGIS World Imagery' : 'Natural Earth' }} · {{ custom ? '本地 GeoTIFF' : '四期 GeoTIFF' }}</span>
-      <span>CesiumJS {{ version }}</span>
+      <span>MapLibre GL {{ version }}</span>
     </div>
     <div class="row q-gutter-xs q-mt-xs">
       <q-btn v-for="plot in project.plots" :key="plot.id" class="plot-hit" dense no-caps :outline="selected !== plot.id"
@@ -76,8 +77,10 @@
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { param } from '@/lib/lab'
-import { loadCesium, sampleSite, comparison } from '@/lib/monitor/cesium'
-import { setViewMode } from '@/lib/monitor/view'
+import { sampleSite, comparison } from '@/lib/monitor/maps'
+import { getVersion } from '@/lib/maplibre'
+const overlay=ref()
+const lifetime=new AbortController()
 
 const props = defineProps(['project','selected','periods','previous','current','split','warnings'])
 const emit = defineEmits(['pick','split','failed','custom'])
@@ -89,7 +92,7 @@ const brightness = param('brightness', 100), contrast = param('contrast', 100)
 const single = ref(-1), measuring = ref(false), distance = ref('')
 let anchor, builtIn = false
 const files = ref([null, null]), custom = ref(false), busy = ref(false)
-let C, viewer, layers, site, bounds, satellite, observer, job, disposed = false
+let viewer, layers, site, bounds, observer, job, disposed = false
 
 const scanning = ref(false)
 const scanPosition = ref(0)
@@ -111,8 +114,7 @@ function toggleScan(){
     scanPosition.value=Math.max(10, Math.min(90,scanPosition.value+direction*Math.min(80,time-last)*.016))
     if(scanPosition.value>=90 || scanPosition.value<=10) direction*=-1
     last=time
-    viewer.scene.splitPosition=scanPosition.value/100
-    viewer.scene.requestRender()
+
     scanFrame=requestAnimationFrame(slide)
   }
   scanFrame=requestAnimationFrame(slide)
@@ -127,73 +129,34 @@ function drag(e) {
 }
 function locate() {
   if (!viewer || !bounds || moving.value) return
-  viewer.camera.cancelFlight()
-  const { west, south, east, north } = bounds
-  let lon = (west+east)/2, lat = (north+south)/2
-  const aspect = host.value.clientWidth / host.value.clientHeight
-  // cover：按较短边限制视野，留出边缘采样余量。
-  const width = (east-west) * 111319 * Math.cos(C.Math.toRadians(lat))
-  const height = (north-south) * 110574
-  const span = Math.min(width/aspect, height) * .96
-  const plot = !custom.value && site?.plots.find(p => p.id === props.selected)
-  if (plot) {
-    const dx = (east-west) * span * aspect / (2*width)
-    const dy = (north-south) * span / (2*height)
-    lon = Math.max(west+dx, Math.min(east-dx, plot.center[0]))
-    lat = Math.max(south+dy, Math.min(north-dy, plot.center[1]))
-  }
-  const altitude = mode.value === '2d'
-    ? span * Math.max(1,aspect)
-    : span / (2 * Math.tan(viewer.camera.frustum.fovy / 2))
-  viewer.camera.setView({destination: C.Cartesian3.fromDegrees(lon,lat,altitude)})
-  viewer.scene.requestRender()
+  const {west,south,east,north}=bounds
+  const plot=!custom.value && site?.plots.find(p=>p.id===props.selected)
+  viewer.fitBounds([[west,south],[east,north]],{padding:12,animate:false})
+  if(plot)viewer.jumpTo({center:plot.center,zoom:Math.min(23,viewer.getZoom()+.65)})
 }
-function tilt() {
-  const target = C.Cartesian3.fromDegrees((bounds.west + bounds.east)/2, (bounds.north + bounds.south)/2)
-  const distance = Math.min(bounds.east - bounds.west, bounds.north - bounds.south) * 67000
-  viewer.camera.lookAt(target, new C.HeadingPitchRange(.25, -Math.PI / 4, distance))
-  viewer.camera.lookAtTransform(C.Matrix4.IDENTITY)
-  viewer.scene.requestRender()
+function tilt(){viewer.easeTo({pitch:48,bearing:15})}
+function world(){viewer.flyTo({center:[116.22,39.95],zoom:1,pitch:0,duration:1000})}
+function switchView(value){
+  mode.value=value
+  layers.maps.forEach(map=>map.setProjection({type:value==='2d'?'mercator':'globe'}))
+  viewer.setMaxPitch(value==='2d'?0:60)
+  viewer.easeTo({pitch:value==='2d'?0:38,bearing:0})
+  drawEntities()
 }
-function world() {
-  viewer.camera.flyTo({ destination: C.Cartesian3.fromDegrees(116.22, 39.95, 18500000), duration: 1 })
+function drawEntities(){
+  if(!site || !layers)return
+  const plots=custom.value?[]:site.plots.map(p=>{
+    const selected=props.selected===p.id
+    const alert=props.warnings.some(w=>w.plotId===p.id&&w.status==='open')
+    return {...p,text:p.id+(alert?' !':''),color:selected?'#65edff':alert?'#ff654c':'#ffffff',
+      width:selected?4:2,height:buildings.value&&mode.value==='3d'?p.values[props.current]*48:0}
+  })
+  layers.labels(labels.value?plots:[])
+  layers.data('plots',plots.map(p=>({type:'Feature',properties:{id:p.id,color:p.color,width:p.width,height:p.height},
+    geometry:{type:'Polygon',coordinates:[p.ring]}})))
 }
-function switchView(value) {
-  moving.value = true
-  if (!setViewMode(viewer, value, .45)) moving.value = false
-}
-function drawEntities() {
-  if (!site || custom.value) return
-  viewer.entities.removeAll()
-  anchor = null
-  distance.value = ''
-  for (const p of site.plots) {
-    const selected = props.selected === p.id
-    const alert = props.warnings.some(w => w.plotId === p.id && w.status === 'open')
-    const color = C.Color.fromCssColorString(selected ? '#65edff' : alert ? '#ff654c' : '#ffffff')
-    const value = p.values[props.current]
-    const height = buildings.value && mode.value === '3d' ? value * 48 : 0
-    if (height) {
-      viewer.entities.add({
-        id: 'bar:' + p.id,
-        position: C.Cartesian3.fromDegrees(...p.center, height / 2),
-        cylinder: { length: height, topRadius: 5, bottomRadius: 5, material: color.withAlpha(.85) },
-      })
-    }
-    viewer.entities.add({
-      id: p.id,
-      position: C.Cartesian3.fromDegrees(...p.center, height + 4),
-      polyline: { positions: p.ring.map(pt => C.Cartesian3.fromDegrees(...pt, 2)), width: selected ? 4 : 2, material: color },
-
-      label: { show: labels.value, pixelOffset: new C.Cartesian2(0, height ? -12 : 0), text: p.id + (alert ? ' !' : ''), font: 'bold 13px sans-serif', showBackground: true,
-        backgroundColor: C.Color.fromCssColorString(selected ? '#115675' : '#14223b'), disableDepthTestDistance: Infinity, fillColor: color },
-    })
-  }
-  viewer.scene.requestRender()
-}
-function updateLayers() {
-  if (!viewer || !layers) return
-  viewer.scene.splitPosition = (scanning.value ? scanPosition.value : props.split) / 100
+function updateLayers(){
+  if(!layers)return
   const one = single.value
   layers.show(custom.value ? 'A' : one >= 0 ? one : props.previous,
     custom.value ? 'B' : one >= 0 ? one : props.current,
@@ -205,7 +168,7 @@ async function loadProject() {
   job?.abort()
   job = new AbortController()
   const {signal} = job
-  if (custom.value) viewer.camera.cancelFlight()
+  viewer.stop();clearRuler()
   busy.value = false
   custom.value = false
   single.value = -1
@@ -242,42 +205,26 @@ async function loadProject() {
 function clearRuler() {
   anchor = null
   distance.value = ''
-  viewer.entities.removeById('ruler')
-  viewer.entities.removeById('origin')
-  viewer.scene.requestRender()
+  layers?.data('ruler',[])
 }
-function pick({position: pixel}) {
-  const point = viewer.camera.pickEllipsoid(pixel)
-  if (!point || !site) return
-  const c = C.Cartographic.fromCartesian(point)
-  const x = C.Math.toDegrees(c.longitude), y = C.Math.toDegrees(c.latitude)
-  position.value = x.toFixed(6) + '°, ' + y.toFixed(6) + '°'
-  if (measuring.value) {
-    if (!anchor) {
-      clearRuler()
-      anchor = c
-      viewer.entities.add({id:'origin',position:point,point:{pixelSize:9,color:C.Color.YELLOW}})
-      distance.value = '请选择终点'
-    } else {
-      const length = new C.EllipsoidGeodesic(anchor,c).surfaceDistance
-      distance.value = length.toFixed(2) + ' m'
-      viewer.entities.add({id:'ruler',polyline:{positions:[anchor,c].map(p=>C.Cartesian3.fromRadians(p.longitude,p.latitude,1)),width:4,material:C.Color.YELLOW}})
-      anchor = null
+function pick({lngLat,point}){
+  if(!ready.value)return
+  position.value=lngLat.lng.toFixed(6)+'°, '+lngLat.lat.toFixed(6)+'°'
+  if(measuring.value){
+    const coordinates=lngLat.toArray()
+    if(!anchor){
+      anchor=lngLat
+      distance.value='请选择终点'
+      layers.data('ruler',[{type:'Feature',properties:{},geometry:{type:'Point',coordinates}}])
+    }else{
+      distance.value=anchor.distanceTo(lngLat).toFixed(2)+' m'
+      layers.data('ruler',[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[anchor.toArray(),coordinates]}}])
+      anchor=null
     }
-    viewer.scene.requestRender()
     return
   }
-  if (custom.value) return
-  const entity = viewer.scene.pick(pixel)?.id
-  if (entity?.id) return emit('pick', entity.id.replace(/^bar:/, ''))
-  for (const plot of site.plots) {
-    let inside = false
-    for (let i = 1; i < plot.ring.length; i++) {
-      const [ax, ay] = plot.ring[i-1], [bx, by] = plot.ring[i]
-      if ((ay > y) !== (by > y) && x < ax + (bx-ax) * (y-ay) / (by-ay)) inside = !inside
-    }
-    if (inside) return emit('pick', plot.id)
-  }
+  const feature=viewer.queryRenderedFeatures(point,{layers:['plots','bars']})[0]
+  if(feature&&!custom.value)emit('pick',feature.properties.id)
 }
 
 async function compareFiles() {
@@ -305,10 +252,10 @@ async function compareFiles() {
     if (!(overlap.east > overlap.west && overlap.north > overlap.south)) throw Error('影像范围不重叠')
     builtIn = false
     layers.clear()
-    viewer.entities.removeAll()
+    clearRuler()
     online.value = false
-    if (satellite) satellite.show = false
-    custom.value = true
+
+    custom.value = true;drawEntities()
     position.value = ''
     bounds = overlap
     await Promise.all(decoded.map((d,i) => layers.add(i ? 'B' : 'A', d.image, extents[i], signal)))
@@ -323,25 +270,13 @@ async function compareFiles() {
 }
 
 watch(custom, value => emit('custom', value))
-watch(online, async enabled => {
-  if (!viewer) return
-  if (satellite) { satellite.show = enabled; viewer.scene.requestRender(); return }
-  if (!enabled) return
-  try {
-    const provider = await C.ArcGisMapServerImageryProvider.fromUrl('https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer', { enablePickFeatures: false })
-    if (disposed || satellite || !online.value || custom.value) return
-    satellite = viewer.imageryLayers.addImageryProvider(provider, 1)
-    provider.errorEvent.addEventListener(() => {
-      if (!disposed && online.value) { online.value = false; $q.notify('影像瓦片不可用，已切回本地底图') }
-    })
-  } catch {
-    if (!disposed) { online.value = false; $q.notify('在线影像不可用，已保留本地底图') }
-  }
+watch(online,enabled=>{
+  layers?.maps.forEach(map=>map.setLayoutProperty('sat','visibility',enabled?'visible':'none'))
 })
 watch(() => props.project.id, loadProject)
 watch(() => props.split, value => {
   stopScan()
-  if (viewer) { viewer.scene.splitPosition = value / 100; viewer.scene.requestRender() }
+
 })
 watch([() => props.previous, () => props.current], () => { stopScan(); single.value = -1; updateLayers() })
 watch(()=>props.split,()=>{single.value=-1})
@@ -352,52 +287,22 @@ watch(() => props.selected, () => { if (custom.value) loadProject(); else if (re
 
 onMounted(async () => {
   try {
-    C = await loadCesium()
-    if (disposed) return
-    version.value = C.VERSION
-    // 沿用前台 createViewer 的按需渲染配置，保留官方署名，禁用默认 ion 服务。
-    C.CreditDisplay.cesiumCredit = undefined
-    viewer = new C.Viewer(host.value, {
-      baseLayer: false, animation: false, timeline: false, baseLayerPicker: false,
-      geocoder: false, homeButton: false, sceneModePicker: false, navigationHelpButton: false,
-      fullscreenButton: false, infoBox: false, selectionIndicator: false, scene3DOnly: false,
-      requestRenderMode: true, maximumRenderTimeChange: Infinity,
-      skyBox: false, skyAtmosphere: false, msaaSamples: 1,
-    })
-    viewer.resolutionScale = .95
-    viewer.scene.globe.baseColor = C.Color.fromCssColorString('#152c40')
-    viewer.scene.globe.showGroundAtmosphere = false
-    viewer.scene.globe.maximumScreenSpaceError = 2
-    viewer.scene.screenSpaceCameraController.minimumZoomDistance = 2
-    viewer.screenSpaceEventHandler.removeInputAction(C.ScreenSpaceEventType.LEFT_DOUBLE_CLICK)
-    viewer.screenSpaceEventHandler.setInputAction(pick, C.ScreenSpaceEventType.LEFT_CLICK)
-    viewer.scene.morphComplete.addEventListener(() => {
-      mode.value = viewer.scene.mode === C.SceneMode.SCENE2D ? '2d' : '3d'
-      moving.value = false
-      drawEntities()
-      locate()
-    })
-    const earth = await C.TileMapServiceImageryProvider.fromUrl(window.CESIUM_BASE_URL + 'Assets/Textures/NaturalEarthII')
-    if (disposed) return
-    viewer.imageryLayers.addImageryProvider(earth)
-    layers = comparison(C, viewer)
-    await loadProject()
-    if (disposed) return
-    observer = new ResizeObserver(() => { viewer.resize(); locate() })
+    version.value=getVersion()
+    layers=await comparison(host.value,overlay.value,lifetime.signal,()=>{online.value=false})
+    viewer=layers.main
+    viewer.on('click',pick)
+    observer=new ResizeObserver(()=>layers.maps.forEach(map=>map.resize()))
     observer.observe(host.value)
-  } catch (err) {
-    if (!disposed) { console.warn('Cesium 初始化失败', err); emit('failed') }
+    await loadProject()
+  } catch(err){
+    if(!disposed){console.warn('MapLibre 初始化失败',err);emit('failed')}
   }
 })
-onBeforeUnmount(() => {
-  disposed = true
+onBeforeUnmount(()=>{
+  disposed=true
   job?.abort()
   observer?.disconnect()
-  if (viewer && !viewer.isDestroyed()) {
-    viewer.camera.cancelFlight()
-    layers?.clear()
-    viewer.destroy()
-  }
+  lifetime.abort()
 })
 defineExpose({ loadProject, locate })
 </script>

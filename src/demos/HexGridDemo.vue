@@ -1,5 +1,5 @@
 <template>
-  <DemoFrame title="Leaflet 六角网格 · 寻路" color="#22d3ee" :fps="fps">
+  <DemoFrame title="MapLibre 六角网格 · 寻路" color="#22d3ee" :fps="fps">
     <template #tools>
       <q-btn-toggle v-model="flat" dense size="sm" unelevated toggle-color="accent"
         :options="[{ label: '尖顶', value: false }, { label: '平顶', value: true }]" />
@@ -47,8 +47,7 @@ import DemoFrame from '@/components/DemoFrame.vue'
 import { useCanvas } from '@/lib/useCanvas'
 import { type HexCell, buildGrid, cellAt, findPath, range, reachable, hexToPixel, axialToOffset, axialToCube } from '@/lib/hex'
 import { drawMap, drawHex, eventToHex } from '@/lib/hexRender'
-import L from 'leaflet'
-import { BASE_SIZE, terrainLayer, gridBounds } from '@/lib/hexTiles'
+import { boardMap, BOARD_ZOOM, BASE_SIZE, terrainLayer, gridBounds } from '@/lib/hexTiles'
 import { useLinkStore } from '@/stores/link'
 import { palette, alpha } from '@/lib/theme'
 
@@ -144,13 +143,11 @@ function rebuild() {
 
 function fit() {
   const bounds = gridBounds(cols.value, rows.value, flat.value)
-  map.setMaxBounds(null)
-  map.fitBounds(bounds, { padding: [16,24], animate:false })
-  map.setMaxBounds(bounds.pad(.45))
+  map.fitBounds(bounds,{padding:20,animate:false})
 }
 function syncView() {
-  const origin = map.latLngToContainerPoint([0,0])
-  Object.assign(view, { size: BASE_SIZE * map.getZoomScale(map.getZoom(),0), ox:origin.x, oy:origin.y })
+  const origin = map.project([0,0])
+  Object.assign(view, { size: BASE_SIZE * 2 ** (map.getZoom()-BOARD_ZOOM), ox:origin.x, oy:origin.y })
 }
 function hit(e) {
   syncView()
@@ -251,14 +248,17 @@ const { fps, requestDraw } = useCanvas(canvas, {
 })
 
 onMounted(() => {
-  map = L.map(host.value, { crs: L.CRS.Simple, zoomSnap:.25, minZoom:-4, maxZoom:4, zoomAnimation:false, doubleClickZoom:false })
-  map.on('move', requestDraw).on('mousemove',onMove).on('mouseout',onLeave)
-    .on('click',onClick).on('contextmenu',onRight)
+  map = boardMap(host.value)
+  map.on('move', requestDraw)
+  map.on('mousemove',onMove)
+  map.on('mouseout',onLeave)
+  map.on('click',onClick)
+  map.on('contextmenu',onRight)
   rebuild()
-  observer = new ResizeObserver(() => map.invalidateSize())
+  observer = new ResizeObserver(() => map.resize())
   observer.observe(host.value)
 })
-onBeforeUnmount(() => { window.removeEventListener('mouseup',onLeave); observer?.disconnect(); map?.remove() })
+onBeforeUnmount(() => { window.removeEventListener('mouseup',onLeave); observer?.disconnect(); terrain?.remove(); map?.remove() })
 watch(() => store.dark, () => { colors.value = palette(); terrain.redraw() })
 watch(showCoords, () => terrain.redraw())
 watch(budgetMode, requestDraw)

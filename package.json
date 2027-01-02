@@ -26,8 +26,8 @@
     "d3-selection": "^3.0.0",
     "d3-zoom": "^3.0.0",
     "geotiff": "2.1.3",
-    "leaflet": "^1.9.4",
     "lil-gui": "^0.21.0",
+    "maplibre-gl": "^6.23.1",
     "pinia": "^4.0.2",
     "quasar": "^2.37.0",
     "simplex-noise": "^4.0.3",
@@ -38,6 +38,7 @@
   "devDependencies": {
     "@quasar/app-vite": "^3.11.0",
     "@types/node": "^22.20.8",
+    "@types/three": "^0.188.0",
     "@webgpu/types": "^0.1.74",
     "autoprefixer": "^10.4.27",
     "postcss": "^8.5.8",

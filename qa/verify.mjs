@@ -55,20 +55,20 @@ check('演示·六边形默认存在可达路径', /步/.test(hexState.path) && 
 
 // 3. 联动二：悬停技术 → 无关案例变暗
 await page.evaluate(() => {
-  const chip = [...document.querySelectorAll('.detail .chip')].find((c) => c.textContent.trim() === 'Leaflet')
+  const chip = [...document.querySelectorAll('.detail .chip')].find((c) => c.textContent.trim() === 'MapLibre GL')
   chip?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
 })
 await sleep(300)
 const dimmed = await page.evaluate(() => [...document.querySelectorAll('.case-row')].filter((r) => r.classList.contains('is-dim')).length)
 check('联动·悬停技术使无关案例变暗', dimmed >= 3, `dim=${dimmed}`)
 await page.evaluate(() => {
-  const chip = [...document.querySelectorAll('.detail .chip')].find((c) => c.textContent.trim() === 'Leaflet')
+  const chip = [...document.querySelectorAll('.detail .chip')].find((c) => c.textContent.trim() === 'MapLibre GL')
   chip?.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }))
 })
 
 // 4. 联动三：点击技术 → 过滤案例列表（跨组件：矩阵行也应同步高亮）
 await page.evaluate(() => {
-  const chip = [...document.querySelectorAll('.detail .chip')].find((c) => c.textContent.trim() === 'Leaflet')
+  const chip = [...document.querySelectorAll('.detail .chip')].find((c) => c.textContent.trim() === 'MapLibre GL')
   chip?.click()
 })
 await sleep(400)
@@ -77,7 +77,7 @@ const filtered = await page.evaluate(() => ({
   chip: document.querySelector('.filter-chip')?.textContent.trim() || '',
   hotRow: document.querySelectorAll('.matrix tr.trow.hot').length,
 }))
-check('联动·点击技术过滤案例并同步矩阵高亮', filtered.visible === 2 && filtered.hotRow === 1, JSON.stringify(filtered))
+check('联动·点击技术过滤案例并同步矩阵高亮', filtered.visible === 4 && filtered.hotRow === 1, JSON.stringify(filtered))
 await page.evaluate(() => document.querySelector('.filter-chip .q-chip__icon--remove')?.click())
 await sleep(300)
 check('联动·移除过滤后恢复全部案例', await page.evaluate(() => [...document.querySelectorAll('.case-row')].filter((r) => !r.classList.contains('hidden')).length) === cases.length)
@@ -158,8 +158,8 @@ check('演示·SSE 产生暂停信令并消费切片', parseInt(pauseLine.replac
 // 10. 演示：遥感智监项目 / 地块 / 影像 / 预警联动
 await clickByText('.case-row', '遥感智监')
 await sleep(1000)
-await page.waitForSelector('.map-wrap[data-ready="true"] .cesium-widget canvas')
-check('遥感智监加载 CesiumJS', await page.evaluate(() => Boolean(window.Cesium?.Viewer)))
+await page.waitForSelector('.map-wrap[data-ready="true"] .maplibregl-canvas')
+check('遥感智监加载 MapLibre', await page.evaluate(() => document.querySelectorAll('.viewport .maplibregl-canvas').length===2))
 await clickByText('.dates button', '2025-08-11')
 await sleep(200)
 check('单期影像切换', await page.evaluate(() => !document.querySelector('.globe .divider') && document.querySelector('.dates .chosen')?.textContent.includes('2025-08-11')))
@@ -168,7 +168,7 @@ await clickByText('.globe button', '2D')
 await page.waitForSelector('.map-wrap[data-mode="2d"]')
 await clickByText('.globe button', '3D')
 await page.waitForSelector('.map-wrap[data-mode="3d"]')
-check('Cesium 二三维切换后保留地图', await page.evaluate(() => !!document.querySelector('.cesium-widget canvas')))
+check('MapLibre 二三维切换后保留地图', await page.evaluate(() => !!document.querySelector('.maplibregl-canvas')))
 await clickByText('.project-card', '仓储中心')
 await sleep(250)
 check('演示·遥感智监项目切换联动地块与预警', await page.evaluate(() => document.querySelector('.globe')?.textContent.includes('C-02') && document.querySelector('.warning-list')?.textContent.includes('工程进度偏差')))

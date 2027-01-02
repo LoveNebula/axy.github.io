@@ -50,7 +50,7 @@ export const cases = [
       { name: '算法层', desc: '邻接 · 距离 · 环 · 范围 · A*' },
       { name: '渲染层', desc: 'Canvas 纯函数绘制，主题感知' },
     ],
-    techs: ['canvas', 'leaflet', 'vue2'],
+    techs: ['canvas', 'maplibre', 'vue2'],
     metrics: [
       { label: '坐标系', value: '3' },
       { label: '算法', value: 'A* / 环 / 范围' },
@@ -104,7 +104,7 @@ export const cases = [
       { name: '流控层', desc: '高低水位 + 暂停/恢复信令' },
       { name: '同步层', desc: '切片索引作为全员进度锚点' },
     ],
-    techs: ['offscreen', 'sse', 'spring', 'redis', 'activemq', 'vue2'],
+    techs: ['offscreen', 'maplibre', 'sse', 'spring', 'redis', 'activemq', 'vue2'],
     metrics: [
       { label: '推送模式', value: '时间分片' },
       { label: '流控', value: '双向' },
@@ -133,11 +133,11 @@ export const cases = [
     solution: '以 Vue 3 + TypeScript 组织工作台、项目、预警与复核模块；Cesium 承载双源底图，默认 ArcGIS + WGS84，腾讯源启用像素级重采样纠偏；GeoTIFF 解码结果按 URL 缓存并随会话释放，多期影像裁切后进入卷帘对比，预警与项目、地块通过路由查询参数联动。',
     layers: [
       { name: '业务层', desc: '工作台 / 项目管理 / 预警管理 / 预警复核' },
-      { name: '地图层', desc: 'Cesium + ArcGIS / 腾讯双底图 + 坐标纠偏' },
+      { name: '地图层', desc: '实验室使用 MapLibre GL + ArcGIS 与本地影像卷帘' },
       { name: '影像层', desc: 'GeoTIFF 解码缓存 / 地块裁切 / 多期卷帘' },
       { name: '工程层', desc: 'Vue 3 + TypeScript + Vite + Pinia + Element Plus' },
     ],
-    techs: ['vue3', 'typescript', 'vite', 'pinia', 'elementplus', 'echarts', 'cesium', 'geotiff', 'axios', 'unocss'],
+    techs: ['vue3', 'typescript', 'vite', 'pinia', 'elementplus', 'echarts', 'maplibre', 'geotiff', 'axios', 'unocss'],
     metrics: [
       { label: '业务视图', value: '4' },
       { label: '地图底座', value: '双源' },
@@ -161,9 +161,9 @@ export const cases = [
     layers: [
       {name:'原平台',desc:'Cesium 三维场景、图层管理、实习路线漫游、场景书签与量测'},
       {name:'分析工具',desc:'实习路线漫游、等高线分析、样带分析'},
-      {name:'实验室',desc:'Cesium 选线、GeoTIFF 采样、Canvas 十层剖面、PNG 与 CSV 导出'},
+      {name:'实验室',desc:'MapLibre + Three.js 地形沙盘、Cesium 三维漫游、GeoTIFF 采样、Canvas 十层剖面、PNG 与 CSV 导出'},
     ],
-    techs: ['vue3','vite','cesium','canvas','geotiff'],
+    techs: ['vue3','vite','maplibre','three','cesium','canvas','geotiff'],
     metrics: [{label:'实习工具',value:'3 项'},{label:'专题栅格',value:'11 层'},{label:'高程范围',value:'1531–1851 m'}],
   },
   {

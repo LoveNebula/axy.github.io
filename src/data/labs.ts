@@ -28,7 +28,7 @@ export const labs = {
   hexgrid: {
     title: '六边形网格', icon: 'hexagon', caseId: 'hexgrid', source: 'lib/hex.ts',
     tip: '依次点选起点和终点，打开编辑障碍后点击网格，再对比路径步数和扩展格数。',
-    principle: '像素坐标先反解为轴坐标，再按 q + r + s = 0 修正舍入误差。A* 以累计代价与六边形距离之和决定搜索顺序，普通范围圈表示几何距离。代价等时圈使用分桶 Dijkstra 计算预算内的可达格。Leaflet 按瓦片缓存地形，悬停仅更新透明覆盖层。',
+    principle: '像素坐标先反解为轴坐标，再按 q + r + s = 0 修正舍入误差。A* 以累计代价与六边形距离之和决定搜索顺序，普通范围圈表示几何距离。代价等时圈使用分桶 Dijkstra 计算预算内的可达格。MapLibre 按瓦片缓存地形，悬停仅更新透明覆盖层。',
     fields: {
       cols: slider('列数', 30, 20, 50), rows: slider('行数', 18, 15, 30),
       costMode: choice('移动成本', 'terrain', { terrain: '地形代价', uniform: '等代价' }),
@@ -53,13 +53,13 @@ export const labs = {
   gis: {
     title: 'Web GIS', icon: 'satellite_alt', caseId: 'remote-sensing', source: 'components/MonitorGlobe.vue',
     tip: '拖动白色分界线对比两期工程影像，点选地块查看趋势。打开图层设置，或导入两幅本地 GeoTIFF 对比实际影像。',
-    principle: '坐标工具以经度在前、纬度在后输入。Web Mercator 在高纬度放大距离，因此两点间距离用球面半正矢公式估算。Cesium 使用左右两个影像图层和场景分界线实现卷帘。卫星底图不随期次变化，本地影像仅在浏览器内处理。',
+    principle: '坐标工具以经度在前、纬度在后输入。Web Mercator 在高纬度放大距离，因此两点间距离用球面半正矢公式估算。MapLibre 同步两个地图视角，按屏幕位置裁剪双期影像实现卷帘。卫星底图不随期次变化，本地影像仅在浏览器内处理。',
     fields: { labels: toggle('地块标注', true), buildings: toggle('三维进度柱', false), brightness: slider('影像亮度 (%)', 100, 40, 180), contrast: slider('影像对比度 (%)', 100, 40, 180), opacity: slider('影像透明度 (%)', 100, 0, 100), split: slider('影像分界 (%)', 52, 10, 90), warningFilter: choice('预警状态', 'all', { all:'全部',open:'未解除',resolved:'已解除' }) },
   },
   field: {
-    title: '野外实习', icon: 'terrain', caseId: 'field', source: 'lib/contours.ts',
-    tip: '选择实习路线漫游，沿高程图定位土壤与植物观察点。等高线支持矩形选区、线宽、等高距和高程标注；样带分析可联看三维地图与综合剖面。',
-    principle: '漫游按三维折线累计里程，二分查找当前路段并插值，驱动相机、轨迹、高程和站点。等高线通过 DEM 三角网逐边插值并连接同高线段，按屏幕弧长标注。样带沿 WGS84 椭球测地线等距取样，按经纬度匹配 11 份栅格。Canvas 根据距离和高差调整纵轴，以色带、纹理和植被图标绘制综合剖面。剖面沿线坡角有正负，反转样带后符号反向。',
+    title: '野外实习', icon: 'terrain', caseId: 'field', source: 'lib/fieldMesh.ts',
+    tip: '调整起伏倍数或环视地形，切换俯视平面可精确选点。选择实习路线漫游，沿高程图定位土壤与植物观察点。等高线支持矩形选区、线宽、等高距和高程标注；样带分析可联看三维地图与综合剖面。',
+    principle: 'MapLibre 与 Three.js 共用 WebGL 上下文。DEM 像元生成三角网，射线拾取将点击位置还原为栅格坐标。起伏倍数只改变显示高度。漫游按三维折线累计里程，二分查找当前路段并插值，驱动相机、轨迹、高程和站点。等高线通过 DEM 三角网逐边插值并连接同高线段，按屏幕弧长标注。样带沿 WGS84 椭球测地线等距取样，按经纬度匹配 11 份栅格。Canvas 根据距离和高差调整纵轴，以色带、纹理和植被图标绘制综合剖面。剖面沿线坡角有正负，反转样带后符号反向。',
     fields: {
       mode: choice('实习工具','contour',{roam:'实习路线漫游',contour:'等高线分析',profile:'样带分析'}),
       subject: {...choice('实习主题','S',{S:'土壤实习',P:'植物实习'}),mode:'roam'},

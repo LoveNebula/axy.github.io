@@ -17,11 +17,11 @@
 | 实验 | 可以尝试的操作 | 实现重点 |
 | --- | --- | --- |
 | [关系图谱](https://lovenebula.github.io/axy.github.io/#/lab/graph) | 定位枢纽或输入编号，沿邻居跳转，比较 1000 和 8000 个节点 | D3 力导向布局、Web Worker、四叉树拾取、Canvas 批量绘制 |
-| [六边形网格](https://lovenebula.github.io/axy.github.io/#/lab/hexgrid) | 编辑障碍并撤销、重做，对照最少步数和地形代价 | Leaflet 地形瓦片、透明交互层、A* 寻路、分桶 Dijkstra 可达范围 |
+| [六边形网格](https://lovenebula.github.io/axy.github.io/#/lab/hexgrid) | 编辑障碍并撤销、重做，对照最少步数和地形代价 | MapLibre 地形瓦片、透明交互层、A* 寻路、分桶 Dijkstra 可达范围 |
 | [兵棋推演](https://lovenebula.github.io/axy.github.io/#/lab/wargame) | 暂停后单步推演，重开复现同一场对局 | 固定随机种子、OffscreenCanvas 地形缓存和动态覆盖层 |
-| [SSE 回放](https://lovenebula.github.io/axy.github.io/#/lab/sse) | 从事件分布跳到上一次或下一次行动，观察慢端背压 | [真实 SSE、本地三端流控、关键帧校验和 Leaflet 航迹](docs/Replay-Lab.md) |
-| [Web GIS](https://lovenebula.github.io/axy.github.io/#/lab/gis) | 自动扫查前后两期影像，手动拖动卷帘，定位预警地块 | CesiumJS、WGS84、二三维切换、影像卷帘 |
-| [野外实习](https://lovenebula.github.io/axy.github.io/#/lab/field) | 按高程筛选等高线并统计线长，漫游路线和绘制样带 | 11 层 GeoTIFF、Cesium 三维绘线、Canvas 十层剖面、PNG 与 CSV 导出 |
+| [SSE 回放](https://lovenebula.github.io/axy.github.io/#/lab/sse) | 从事件分布跳到上一次或下一次行动，观察慢端背压 | [真实 SSE、本地三端流控、关键帧校验和 MapLibre 航迹](docs/Replay-Lab.md) |
+| [Web GIS](https://lovenebula.github.io/axy.github.io/#/lab/gis) | 自动扫查前后两期影像，手动拖动卷帘，定位预警地块 | MapLibre GL、WGS84、二三维切换、影像卷帘 |
+| [野外实习](https://lovenebula.github.io/axy.github.io/#/lab/field) | 按高程筛选等高线并统计线长，漫游路线和绘制样带 | 11 层 GeoTIFF、MapLibre + Three.js 地形沙盘与射线拾取、Cesium 实景漫游、Canvas 十层剖面、PNG 与 CSV 导出 |
 | [Canvas 粒子](https://lovenebula.github.io/axy.github.io/#/lab/canvas) | 比较涡旋与风场，切换拖尾并保存 PNG | 帧间隔补偿、批量路径、指针交互 |
 
 ### 怎样使用实验室
@@ -163,15 +163,15 @@ node qa/music.mjs https://lovenebula.github.io/axy.github.io/  # 检查线上音
 
 [TypeScript 配置](tsconfig.json) 继承 Quasar 生成的配置。应用模块、路由、Pinia、Worker 和 [Quasar 配置](quasar.config.ts) 使用 TypeScript。Vue 组件使用 `lang="ts"`，类型检查覆盖组件脚本及模板。当前未启用全量严格模式。Node 工具和测试保留 MJS。野外实习的 GeoTIFF 和路线 JSON 作为数据资源排除。
 
-本次实验室升级版的源码统计如下。Vue 单文件组件整体计入 Vue，其中的 TypeScript 脚本不会再重复计入 TypeScript。独立脚本和样式按文件类型统计。
+MapLibre 三维沙盘版本的源码统计如下。Vue 单文件组件整体计入 Vue，其中的 TypeScript 脚本不会再重复计入 TypeScript。独立脚本和样式按文件类型统计。
 
 | 语言 | 源码字节数 | 占比 |
 | --- | ---: | ---: |
-| Vue | 353,089 | 69.03% |
-| TypeScript | 91,713 | 17.93% |
-| JavaScript | 59,042 | 11.54% |
-| SCSS | 6,291 | 1.23% |
-| HTML | 1,335 | 0.26% |
+| Vue | 502,943 | 69.56% |
+| TypeScript | 144,678 | 20.01% |
+| JavaScript | 63,911 | 8.84% |
+| SCSS | 6,291 | 0.87% |
+| HTML | 5,256 | 0.73% |
 
 表中数值按字节计算并分别四舍五入。[语言识别规则](.gitattributes) 将配乐和实习数据标记为资源，排除构建产物和第三方 Cesium 运行库。默认分支的最新数据见 [GitHub Languages](https://api.github.com/repos/LoveNebula/axy.github.io/languages)。
 
@@ -186,7 +186,7 @@ node qa/music.mjs https://lovenebula.github.io/axy.github.io/  # 检查线上音
 
 工作台入口为 `#/lab/gis`。安装依赖时，`scripts/cesium.mjs` 将官方 CesiumJS 浏览器构建及许可复制到忽略提交的 `public/cesium/`。若禁用安装脚本，请手动执行 `node scripts/cesium.mjs`。升级版本后重新生成资源。
 
-默认使用随包的 Natural Earth 底图，可在图层面板启用 ArcGIS World Imagery。项目、边界、时序和预警均为演示数据，不代表地图对应地点的实际状况。浏览器不支持 WebGL 时提供二维示意图。
+MapLibre GL 同步两张地图的相机并裁剪上层视口。默认叠加 ArcGIS World Imagery，关闭在线影像后使用随包的 Natural Earth 底图。项目、边界、时序和预警均为演示数据，不代表地图对应地点的实际状况。浏览器不支持 WebGL 时提供二维示意图。
 
 本地影像对比需要两幅有重叠区域的北向 EPSG:4326、8 位 RGB 三波段 GeoTIFF，单幅上限 80 MB、4096 × 4096 像素。对比期间关闭在线底图，文件在浏览器内解码。导出报告只包含模拟项目与复核数据。
 

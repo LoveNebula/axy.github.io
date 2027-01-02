@@ -6,7 +6,7 @@ try {
  page.on('pageerror',e=>{console.error(e); process.exitCode=1})
  await page.setViewport({width:1440,height:1000})
  await page.goto('http://localhost:9101/axy.github.io/#/lab/hexgrid')
- await page.waitForSelector('.hex-map .leaflet-tile',{timeout:3000})
+ await page.waitForSelector('.hex-map .maplibregl-canvas',{timeout:3000})
  const wait = ms => new Promise(r=>setTimeout(r,ms))
  await wait(500)
  const box = await (await page.$('.hex-wrap')).boundingBox()
@@ -26,7 +26,7 @@ try {
  await toggle('代价等时圈')
  assert.match(await metrics(),/可达 [1-9]/)
  await toggle('平顶')
- await page.click('.hex-map .leaflet-control-zoom-in')
+ await page.click('.hex-map .maplibregl-ctrl-zoom-in')
  await wait(350)
  const center = [box.x+box.width/2,box.y+210]
  await page.mouse.move(...center)

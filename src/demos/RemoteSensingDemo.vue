@@ -165,7 +165,7 @@
       <div class="metric"><span class="k">当前项目</span><span class="v">{{ selectedProject.name }}</span></div>
       <div class="metric"><span class="k">选中地块</span><span class="v mono">{{ selectedPlot?.name || '—' }}</span></div>
       <div class="metric"><span class="k">建设进度</span><span class="v mono">{{ selectedPlot ? metricText(selectedPlot, currentIndex) : '—' }}</span></div>
-      <div class="metric"><span class="k">影像链路</span><span class="v mono">{{ webgl ? 'CesiumJS · 双期卷帘' : 'SVG 备用视图' }}</span></div>
+      <div class="metric"><span class="k">影像链路</span><span class="v mono">{{ webgl ? 'MapLibre · 双期卷帘' : 'SVG 备用视图' }}</span></div>
     </template>
   </DemoFrame>
 </template>

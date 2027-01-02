@@ -6,7 +6,7 @@
         <button v-for="tool in modes" :key="tool.value" :aria-pressed="mode===tool.value" @click="mode=tool.value"><q-icon :name="tool.icon"/> {{tool.label}}</button>
       </nav>
       <q-btn class="expand" dense flat :icon="focus?'fullscreen_exit':'fullscreen'" :label="focus?'退出全屏':mode==='profile'?'地图剖面联看':mode==='roam'?'全屏漫游':'全屏分析'" @click="toggleFocus"/>
-      <q-btn class="view-toggle" v-if="mode!=='roam'" dense flat :label="three?'平面图':'三维地形'" @click="three=!three"/>
+      <q-btn class="view-toggle" v-if="mode!=='roam'" dense flat :label="three?'返回地形沙盘':'实景模型'" @click="three=!three"/>
       <template v-if="mode==='profile'">
       <q-btn dense flat label="开始绘制" @click="begin"/>
       <q-btn dense flat label="清除结果" @click="clearResult"/>
@@ -26,9 +26,18 @@
       </div>
       <div class="workspace">
         <div class="map-frame">
-          <button class="mobile-view" @click="three=!three">{{three?"平面图":"三维地形"}}</button>
+          <button class="mobile-view" @click="three=!three">{{three?"返回沙盘":"实景模型"}}</button>
           <FieldTerrain :analysis="analysis" @actual="actual=$event" :mode="mode" v-if="three && mode!=='roam'" :grid="grid" :samples="points" :point="point" :pending="pending" :texture="texture" :cleared="cleared || mode!=='profile'" @move="previewBox" @pick="select" @fallback="fallback"/>
-          <canvas v-show="!three" ref="map" class="map" :style="{aspectRatio:(grid.w-1)*grid.dx/((grid.h-1)*grid.dy)}" :aria-label="hint" @pointerdown="pick" @pointermove="moveMap"/>
+          <div v-show="!three" class="plan" :class="{raised:raised && meshReady}">
+            <div v-if="meshReady" class="terrain-bar">
+              <button :aria-pressed="raised" @click="raised=!raised">{{raised?'俯视平面':'三维沙盘'}}</button>
+              <label v-if="raised">起伏 {{gain.toFixed(1)}}× <input type="range" aria-label="地形夸张倍数" min="1" max="5" step=".5" v-model.number="gain"/></label>
+              <button v-if="raised" :aria-pressed="orbit" @click="orbit=!orbit">{{orbit?'暂停':'环视'}}</button>
+            </div>
+            <div v-if="meshReady" class="elevations">DEM · {{range}}</div>
+            <div ref="planHost" class="plan-base"/>
+            <canvas ref="map" class="map" :style="{aspectRatio:(grid.w-1)*grid.dx/((grid.h-1)*grid.dy)}" :aria-label="hint" @pointerdown="pick" @pointermove="moveMap"/>
+          </div>
           <div class="legend" v-if="!actual"><span v-for="(c,i) in legend" :key="c"><i :style="{background:colors[i]}"/>{{ c }}</span></div>
         </div>
         <aside v-if="mode==='contour'" class="info contour-panel">
@@ -93,6 +102,7 @@ import {contourLines,drawContours} from '@/lib/contours'
 import Transect from '@/components/field/Transect.vue'
 import FieldRoam from '@/components/field/FieldRoam.vue'
 import FieldTerrain from '@/components/field/FieldTerrain.vue'
+import * as ml from '@/lib/maplibre'
 import {loadCesium} from '@/lib/monitor/cesium'
 import DemoFrame from '@/components/DemoFrame.vue'
 import { param } from '@/lib/lab'
@@ -112,7 +122,7 @@ function syncFocus(){focus.value=document.fullscreenElement===stage.value}
 onMounted(()=>document.addEventListener('fullscreenchange',syncFocus))
 onBeforeUnmount(()=>document.removeEventListener('fullscreenchange',syncFocus))
 const actual=ref(false), byStep=param("byStep",true)
-const three=ref(true), cleared=ref(false), cesium=shallowRef(null)
+const three=ref(false), cleared=ref(false), cesium=shallowRef(null)
 function clearResult(){pending.value=null;cleared.value=true;error.value=''}
 function begin(){clearResult();mode.value='profile'}
 function fallback(){actual.value=false;three.value=false;error.value='三维场景不可用，已切换至平面图'}
@@ -141,13 +151,106 @@ const legend=['1530','1580','1630','1680','1730','1780','1830+ m']
 function reverse(){ if(cleared.value)return; [a.value,b.value]=[b.value,a.value]; fraction.value=1-fraction.value; pending.value=null }
 function reset(){ error.value='';cleared.value=false; a.value=start(); b.value=end(); pending.value=null; fraction.value=.5 }
 const clamp=x=>Math.max(0,Math.min(1,x))
+const planHost=ref<HTMLElement>()
+const meshReady=ref(false),raised=ref(true),gain=ref(2.5),orbit=ref(false),range=ref('')
+let mesh:ReturnType<typeof import('@/lib/fieldMesh').fieldMesh>
+let homeZoom=0,flatZoom=0
+let homeCenter:ml.LngLat
+let plan:ml.Map
+let spinning=0
+function stopOrbit(){orbit.value=false}
+watch(orbit,active=>{
+  cancelAnimationFrame(spinning)
+  if(!active)return
+  let previous=performance.now()
+  function spin(now:number){
+    if(!orbit.value||controller.signal.aborted)return
+    plan.setBearing(plan.getBearing()+Math.min(80,now-previous)*.008)
+    previous=now
+    spinning=requestAnimationFrame(spin)
+  }
+  spinning=requestAnimationFrame(spin)
+})
+watch([mode,three],stopOrbit)
+watch(gain,value=>mesh?.scale(value))
+watch(raised,value=>{
+  stopOrbit()
+  mesh?.scale(value?gain.value:.001)
+  plan.setMaxPitch(value?72:0)
+  plan.easeTo({center:homeCenter,zoom:value?homeZoom:flatZoom,pitch:value?46:0,bearing:value?-14:0,duration:550})
+})
+function mountPlan(){
+  const g=grid.value
+  const nw=g.at(0,0),se=g.at(g.w-1,g.h-1)
+  const bounds=new ml.LngLatBounds([nw.lon,se.lat],[se.lon,nw.lat])
+  try{
+    plan=new ml.Map({container:planHost.value,style:{version:8,sources:{},layers:[]},
+      attributionControl:false,maxPitch:72,renderWorldCopies:false})
+  }catch{ return } // Keep the standalone interactive Canvas on devices without WebGL.
+  plan.addControl(new ml.NavigationControl({visualizePitch:true}),'top-left')
+  plan.on('mousedown',stopOrbit)
+  plan.on('wheel',stopOrbit)
+  plan.on('touchstart',stopOrbit)
+  const el=map.value
+  el.style.pointerEvents='none'
+  function align(){
+    const a=plan.project(bounds.getNorthWest()),b=plan.project(bounds.getSouthEast())
+    if(!meshReady.value&&el.clientWidth&&el.clientHeight)el.style.transform='translate('+a.x+'px,'+a.y+'px) scale('+((b.x-a.x)/el.clientWidth)+','+((b.y-a.y)/el.clientHeight)+')'
+  }
+  function reset(){
+    if(!planHost.value?.clientWidth)return
+    stopOrbit()
+    plan.setMinZoom(0)
+    plan.jumpTo({pitch:0,bearing:0})
+    plan.fitBounds(bounds,{padding:1,animate:false})
+    flatZoom=plan.getZoom()
+    homeCenter=plan.getCenter()
+    homeZoom=flatZoom-.46
+    if(meshReady.value&&raised.value)plan.jumpTo({pitch:46,bearing:-14,zoom:homeZoom})
+    plan.setMinZoom(plan.getZoom()-1)
+    align()
+  }
+  plan.once('load',async()=>{
+    try{
+      const {fieldMesh}=await import('@/lib/fieldMesh')
+      if(controller.signal.aborted)return
+      el.style.transform='none'
+      drawMap()
+      mesh=fieldMesh(plan,g,el)
+      range.value=Math.round(mesh.low)+' – '+Math.round(mesh.high)+' m'
+      mesh.scale(gain.value)
+      meshReady.value=true
+      el.style.opacity='0'
+      reset()
+    }catch(e){
+      console.warn('DEM',e)
+      plan.setMaxPitch(0)
+      plan.dragRotate.disable()
+      plan.touchZoomRotate.disableRotation()
+      error.value='三维沙盘不可用，已切换到平面分析'
+    }
+  })
+  ml.addReset(plan,reset)
+  plan.on('move',()=>{if(!meshReady.value)align()})
+  plan.on('resize',reset)
+  plan.on('click',e=>pick(e.originalEvent))
+  plan.on('mousemove',e=>{if(!e.originalEvent.buttons)moveMap(e.originalEvent)})
+  reset()
+}
 function coord(e){
+  if(plan){
+    const rect=planHost.value.getBoundingClientRect()
+    if(meshReady.value)return mesh.pick(e.clientX-rect.left,e.clientY-rect.top)
+    const ll=plan.unproject([e.clientX-rect.left,e.clientY-rect.top])
+    const g=grid.value,p=g.pixel(ll.lng,ll.lat)
+    return p.x>=0&&p.y>=0&&p.x<g.w-1&&p.y<g.h-1?p:null
+  }
   const r=map.value.getBoundingClientRect(), g=grid.value
   return {x:clamp((e.clientX-r.left)/r.width)*(g.w-1),y:clamp((e.clientY-r.top)/r.height)*(g.h-1)}
 }
 function pick(e){
   const p=coord(e)
-  select(p)
+  if(p)select(p)
 }
 function select(p){
   if(mode.value==='contour'){
@@ -171,6 +274,7 @@ function select(p){
 }
 function moveMap(e){
   const p=coord(e),g=grid.value
+  if(!p)return
   if(first.value)previewBox(p)
   if(mode.value!=='profile')return
   const x=(b.value.x-a.value.x)*g.dx, y=(b.value.y-a.value.y)*g.dy
@@ -260,7 +364,7 @@ function exportLines(){
   link.download='坝上等高线.geojson';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
 function surface(el){
-  const w=el.clientWidth,h=el.clientHeight,d=Math.min(2,devicePixelRatio)
+  const w=el.clientWidth,h=el.clientHeight,d=el===map.value?2:Math.min(2,devicePixelRatio)
   if(el.width!==Math.round(w*d)||el.height!==Math.round(h*d)){
     el.width=Math.round(w*d);el.height=Math.round(h*d)
   }
@@ -340,27 +444,32 @@ let observer,raf
 function schedule(){
   if(!raf)raf=requestAnimationFrame(()=>{
     raf=0
-    if(map.value?.clientWidth)drawMap();if(mode.value==='profile' && chart.value?.clientWidth)drawChart()
+    if(map.value?.clientWidth){drawMap();mesh?.update()}
+    if(mode.value==='profile' && chart.value?.clientWidth)drawChart()
   })
 }
 watch([analysis,three,cleared,points,mode,band,interval,fraction,pending],schedule)
 watch(mode,()=>{pending.value=null;first.value=null;drawing.value=false;error.value=''})
+watch([mode,three],()=>{
+  if((mode.value==='profile'||three.value)&&!cesium.value)
+    loadCesium().then(c=>{cesium.value=c}).catch(()=>{if(three.value)fallback()})
+},{immediate:true})
 watch(byStep,()=>{fraction.value=.5})
 onMounted(async()=>{
   try{
-    loadCesium().then(c=>{cesium.value=c}).catch(fallback)
     const loaded=await loadField(controller.signal)
     if(controller.signal.aborted)return
     grid.value=loaded
     box.value=[42,24,157,96]
     await nextTick()
     if(!map.value)return
-    observer=new ResizeObserver(schedule)
+    mountPlan()
+    observer=new ResizeObserver(()=>{if(planHost.value?.clientWidth)plan?.resize();schedule()})
     observer.observe(map.value);observer.observe(chart.value)
     schedule()
   }catch(e){if(!controller.signal.aborted)error.value='实习区数据加载失败 · '+e.message}
 })
-onBeforeUnmount(()=>{controller.abort();observer?.disconnect();cancelAnimationFrame(raf)})
+onBeforeUnmount(()=>{controller.abort();cancelAnimationFrame(spinning);plan?.remove();observer?.disconnect();cancelAnimationFrame(raf)})
 </script>
 <style scoped>
 .field{background:#101d29;color:#dceaf3;padding:14px;font-size:12px}
@@ -372,7 +481,23 @@ button,select{background:#1b3141;color:inherit;border:1px solid #344957;border-r
 button:hover,.chosen{border-color:#57e5ce}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,32%);gap:16px;margin-bottom:14px}
 canvas{display:block;width:100%;cursor:crosshair;background:#0b1622;border-radius:8px}
-.map{height:auto;max-width:640px;margin:auto;touch-action:none}
+.plan{position:relative;overflow:hidden;max-width:800px;margin:auto;border-radius:10px;background:#0b1622}
+.plan-base{position:absolute;inset:0}
+.plan.raised{background:radial-gradient(ellipse at center,#214353,#0b1925 78%)}
+.terrain-bar,.elevations{position:absolute;z-index:3;right:10px;display:flex;align-items:center;gap:8px;background:#071b2deb;border:1px solid #385466;border-radius:10px;padding:5px;font-variant-numeric:tabular-nums}
+.terrain-bar{top:10px}
+.terrain-bar label{display:flex;align-items:center;gap:6px}
+.terrain-bar input{width:clamp(48px,7vw,105px);accent-color:#56e1c8}
+.terrain-bar button[aria-pressed=true]{color:#63eed7;border-color:#31998f}
+.elevations{bottom:10px;left:10px;right:auto;color:#ace3e4;pointer-events:none}
+@media(max-width:600px){
+  .plan .map{min-height:330px}
+  .terrain-bar{gap:4px;font-size:11px;right:4px;padding:3px}
+  .terrain-bar button{padding:7px 4px}
+  .terrain-bar label{gap:2px}
+}
+.map{position:relative;height:auto;transform-origin:0 0;touch-action:none}
+.plan-base :deep(.maplibregl-control-container){position:relative;z-index:2}
 .legend{font-size:11px;gap:8px;margin-top:8px}
 .legend i{display:inline-block;width:12px;height:9px;margin-right:4px}
 .info{display:flex;flex-direction:column;justify-content:center;gap:9px}
@@ -446,7 +571,7 @@ small,.angles{color:#a5bbca;font-size:11px}
 .focus .standalone :deep(.scene){flex:1;min-height:0;border:1px solid var(--edge);border-radius:16px}
 .focus .standalone :deep(.viewer){height:100%}
 .focus .standalone .info{display:flex;align-items:stretch;max-height:100%;overflow:auto}
-.focus .standalone .map{max-width:100%;max-height:96%;width:auto;min-height:0}
+.focus .standalone .plan{max-width:100%;width:min(100%,145vh)}
 .focus .standalone .toolbar{font-size:14px;margin-bottom:14px}
 .focus :deep(.roam .atlas){min-height:calc(100dvh - 300px)}
 }

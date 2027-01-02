@@ -149,7 +149,7 @@ export function drawMap(ctx, w, h, cells, opts) {
     }
   }
 }
-// One cache per fixed battle board. The editable Leaflet board has its own tile cache.
+// One cache per fixed battle board. The editable MapLibre board has its own tile cache.
 export function fixedBoard(cells: import('./hex').HexGrid) {
   let key = ''
   let base: HTMLCanvasElement | OffscreenCanvas

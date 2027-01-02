@@ -380,7 +380,7 @@ onBeforeUnmount(() => {
           m.dispose()
         })
       }
-      if (obj instanceof THREE.Light && obj.shadow) {
+      if (obj instanceof THREE.DirectionalLight || obj instanceof THREE.PointLight || obj instanceof THREE.SpotLight) {
         obj.shadow.map?.dispose()
         obj.shadow.dispose()
       }

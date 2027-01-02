@@ -20,6 +20,7 @@ export const techs = {
   echarts:   { name: 'ECharts', cat: 'dataviz', note: '趋势 / 分布 / 处置率图表' },
   cesium:    { name: 'Cesium', cat: 'dataviz', note: '三维地图与双底图纠偏' },
   geotiff:   { name: 'GeoTIFF', cat: 'dataviz', note: '遥感影像解码与多期卷帘' },
+  maplibre: { name: 'MapLibre GL', cat: 'dataviz', note: '矢量航迹、栅格影像与卷帘' },
   leaflet:   { name: 'Leaflet', cat: 'dataviz', note: '地理底图' },
   antdv:     { name: 'Ant Design Vue', cat: 'frontend', note: '后台 UI' },
   d3:        { name: 'D3.js', cat: 'dataviz', note: 'd3-force / hierarchy / zoom' },
