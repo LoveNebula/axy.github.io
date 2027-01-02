@@ -4,6 +4,16 @@
       <div class="eyebrow">About · 爱星云</div>
       <h2>关于我</h2>
       <p>我是爱星云，一名专注于 Web GIS、仿真系统与数据可视化的全栈开发者。我喜欢从使用者要回答的问题出发，决定地图上该显示什么、点击后该联动哪些信息。</p>
+      <article class="career surf" aria-label="工作履历">
+        <span class="bgi-mark" aria-hidden="true"><img src="../assets/bgi.png" alt="" loading="lazy" /></span>
+        <div>
+          <div class="career-meta">
+            <strong class="text-primary">工作履历</strong>
+            <span><time datetime="2021-04">2021.04</time> — <time datetime="2026-05">2026.05</time></span>
+          </div>
+          <a href="https://www.bgi.com.cn/" target="_blank" rel="noopener noreferrer">北京市勘察设计研究院有限公司<q-icon name="north_east" size="15px" /></a>
+        </div>
+      </article>
       <q-banner rounded class="q-mb-md surf">
         <template #avatar><q-icon name="favorite_border" color="primary" /></template>
         <strong>项目来源与致谢</strong>
@@ -71,6 +81,20 @@ h2, h3 { font-weight: 700; margin: 8px 0 14px; line-height: 1.3; }
 h2 { font-size: 32px; }
 h3 { font-size: 22px; }
 p { line-height: 1.85; color: var(--text-dim); margin-bottom: 10px; }
+.career { display:flex; align-items:center; gap:14px; padding:16px; margin:18px 0 12px; border-radius:14px; }
+.bgi-mark { flex:none; display:grid; place-items:center; width:52px; height:52px; border-radius:12px; background:#153860; }
+.bgi-mark img { width:36px; height:36px; object-fit:cover; object-position:left; }
+.career-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; color:var(--text-dim); font-size:12px; font-variant-numeric:tabular-nums; }
+.career a { display:inline-block; margin-top:4px; color:inherit; font-size:16px; font-weight:600; text-decoration:none; }
+.career a:hover, .career a:focus-visible { text-decoration:underline; text-underline-offset:4px; }
+.career .q-icon { margin-left:5px; color:var(--text-dim); }
+@media(max-width:480px){
+  .career { padding:12px; gap:10px; }
+  .bgi-mark { width:40px; height:40px; border-radius:10px; }
+  .bgi-mark img { width:28px; height:28px; }
+  .career a { font-size:14px; }
+}
+@media(max-width:350px){ .career .q-icon { display:none; } }
 .q-item { padding: 14px 4px; }
 .q-item__label--caption { line-height: 1.6 !important; color: var(--text-dim); }
 .q-card { background: color-mix(in srgb, var(--card) 86%, transparent); border-radius: 20px; padding: 10px; }
