@@ -165,6 +165,7 @@ const demos = {
   FluidDemo: defineAsyncComponent(() => import('@/demos/FluidDemo.vue')),
   RayMarchingDemo: defineAsyncComponent(() => import('@/demos/RayMarchingDemo.vue')),
   AudioSynthDemo: defineAsyncComponent(() => import('@/demos/AudioSynthDemo.vue')),
+  CssDemo: defineAsyncComponent(() => import('@/demos/CssDemo.vue')),
 }
 
 const cur = computed(() => store.selectedCase)

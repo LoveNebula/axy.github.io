@@ -126,12 +126,14 @@ const nav = [
   { id: 'about', icon: 'person', label: '关于我' },
   { id: 'tech', icon: 'layers', label: '技术栈' },
   { id: 'timeline', icon: 'timeline', label: '路线图' },
+  { id: 'css', icon: 'palette', label: 'CSS 样式' },
 ]
 
 function syncSection() {
   if (drawer.value) return
-  if (router.currentRoute.value.path !== '/') {
-    active.value = 'explorer'
+  const path = router.currentRoute.value.path
+  if (path !== '/') {
+    active.value = path.startsWith('/lab') ? 'lab' : path.startsWith('/css') ? 'css' : 'explorer'
     return
   }
   const atEnd = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2
@@ -152,6 +154,7 @@ watch(router.currentRoute, () => requestAnimationFrame(syncSection), { immediate
 async function go(id) {
   drawer.value = false
   if (id === 'lab') return router.push('/lab')
+  if (id === 'css') return router.push('/css')
   if (router.currentRoute.value.path !== '/') await router.push('/')
   requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }))
 }

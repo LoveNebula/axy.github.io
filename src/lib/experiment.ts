@@ -67,6 +67,12 @@ export const presets: Presets = {
     {name:'Pluck 音色',hint:'短促的三角波 Pluck，快速衰减，适合旋律。',values:{waveform:'triangle',attack:0.01,decay:0.3,sustain:0.2,reverbMix:0.2}},
     {name:'Bass 音色',hint:'锯齿波 Bass，低通滤波器截止频率低，适合低音线。',values:{waveform:'sawtooth',filterFreq:500,attack:0.01,sustain:0.6}},
   ],
+  css: [
+    {name:'玻璃拟态',hint:'backdrop-filter 模糊背景，透过卡片看到彩色光斑。',values:{scene:'glass'}},
+    {name:'滚动驱动',hint:'在轨道内滚动，观察进度条与入场动画由 CSS 驱动。',values:{scene:'scroll'}},
+    {name:'容器查询',hint:'拖动滑块改变容器宽度，卡片在阈值处切换布局。',values:{scene:'container'}},
+    {name:'3D 立方体',hint:'perspective + preserve-3d 构建立方体，观察六面合成。',values:{scene:'3d',spinning:true}},
+  ],
 }
 
 export function defaults(id:Lab):Settings {

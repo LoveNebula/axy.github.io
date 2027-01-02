@@ -28,6 +28,7 @@ export const techs = {
   offscreen: { name: 'OffscreenCanvas', cat: 'dataviz', note: '固定地形缓存与动态覆盖层' },
   worker:    { name: 'Web Worker', cat: 'frontend', note: '布局计算与主线程绘制分离' },
   transition:{ name: 'View Transitions', cat: 'frontend', note: '支持减少动态效果的主题过渡' },
+  css:       { name: 'CSS', cat: 'frontend', note: '现代特性 / 合成层动画 / 容器查询' },
   canvas:    { name: 'Canvas', cat: 'dataviz', note: '大规模渲染层' },
   spring:    { name: 'Spring Boot', cat: 'backend', note: '2.3.1 服务框架' },
   snowy:     { name: 'Snowy', cat: 'backend', note: '1.6.0 快速开发平台' },
